@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, CheckCircle2, MapPin, Search, ShieldCheck, Trophy } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Search, Trophy } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,10 @@ import { TurfCard, TurfCardSkeleton } from "@/components/shared/turf-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { usePreviewState } from "@/components/shared/state-preview";
 import { CITIES, SPORTS, turfs } from "@/mocks/data";
+import { cn } from "@/lib/utils";
+
+const HERO_TURF_BG =
+  "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=1800&q=80";
 
 function LandingContent() {
   const router = useRouter();
@@ -33,87 +37,121 @@ function LandingContent() {
 
   return (
     <div>
-      {/* Hero */}
-      <section className="border-b bg-gradient-to-b from-emerald-50/90 to-background">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-medium text-secondary-foreground">
-              <Trophy className="size-3.5 text-primary" /> Sports arenas across Bangladesh
+      {/* Full-bleed Turf Background Hero with Glossy Glassmorphism Controls */}
+      <section className="relative overflow-hidden bg-stone-950">
+        {/* Background turf photo */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
+          style={{ backgroundImage: `url(${HERO_TURF_BG})` }}
+        />
+        {/* Rich dark emerald-charcoal scrim for crisp white-text contrast */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-[#022c22]/85 via-stone-950/70 to-[#064e3b]/80"
+        />
+        {/* Subtle top glossy sheen */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/10 to-transparent"
+        />
+
+        <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-28 sm:px-6 md:pb-24 md:pt-36 lg:px-8">
+          <div className="mx-auto max-w-4xl text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-1.5 text-xs font-semibold tracking-wide text-white shadow-sm backdrop-blur-md">
+              <Trophy className="size-3.5 text-emerald-300" />
+              Verified sports arenas across Bangladesh
             </span>
-            <h1 className="mt-5 font-heading text-4xl font-bold tracking-tight text-foreground md:text-5xl">
+
+            <h1 className="mt-6 font-heading text-4xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-5xl md:text-6xl md:leading-[1.1]">
               Book your game, not the hassle.
             </h1>
-            <p className="mt-4 text-base text-muted-foreground md:text-lg">
-              Browse verified football, cricket, futsal, badminton and tennis arenas. Pick 1 to 3 consecutive hours and
-              pay online with instant confirmation.
+
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
+              Compare verified football, cricket, futsal, badminton, and tennis turfs across Dhaka, Chattogram, and
+              Sylhet. Pick 1 to 3 consecutive hours and confirm online.
             </p>
           </div>
 
-          {/* Search bar */}
+          {/* Glossy Frosted-Glass Search Bar */}
           <form
             onSubmit={handleSearch}
-            className="mx-auto mt-8 max-w-4xl rounded-2xl border bg-card p-3 shadow-sm sm:p-4"
+            className="mx-auto mt-10 grid max-w-4xl grid-cols-1 items-end gap-3 rounded-2xl border border-white/30 bg-white/15 p-4 shadow-2xl ring-1 ring-white/20 backdrop-blur-xl sm:grid-cols-2 lg:grid-cols-12"
           >
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">City</label>
-                <Select value={city} onValueChange={(v) => setCity(v ?? "all")}>
-                  <SelectTrigger className="h-10 w-full">
-                    <SelectValue placeholder="All cities" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All cities</SelectItem>
-                    {CITIES.map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Sport</label>
-                <Select value={sport} onValueChange={(v) => setSport(v ?? "all")}>
-                  <SelectTrigger className="h-10 w-full">
-                    <SelectValue placeholder="All sports" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All sports</SelectItem>
-                    {SPORTS.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label htmlFor="hero-date" className="mb-1 block text-xs font-medium text-muted-foreground">
-                  Date
-                </label>
-                <Input
-                  id="hero-date"
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="h-10"
-                />
-              </div>
-              <div className="flex items-end">
-                <Button type="submit" size="lg" className="h-10 w-full px-6">
-                  <Search className="size-4" /> Search
-                </Button>
-              </div>
+            <div className="lg:col-span-4">
+              <label className="mb-1.5 block px-1 text-left text-xs font-semibold text-white/90">City</label>
+              <Select value={city} onValueChange={(v) => setCity(v ?? "all")}>
+                <SelectTrigger className="h-11 w-full border-white/30 bg-white/20 text-white backdrop-blur-md hover:bg-white/25 focus-visible:border-emerald-300 focus-visible:ring-emerald-300/40 [&_svg]:text-white/80">
+                  <SelectValue>{city === "all" ? "All cities" : city}</SelectValue>
+                </SelectTrigger>
+                <SelectContent className="border-white/50 bg-white/85 shadow-xl backdrop-blur-xl">
+                  <SelectItem value="all">All cities</SelectItem>
+                  {CITIES.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="lg:col-span-3">
+              <label className="mb-1.5 block px-1 text-left text-xs font-semibold text-white/90">Sport</label>
+              <Select value={sport} onValueChange={(v) => setSport(v ?? "all")}>
+                <SelectTrigger className="h-11 w-full border-white/30 bg-white/20 text-white backdrop-blur-md hover:bg-white/25 focus-visible:border-emerald-300 focus-visible:ring-emerald-300/40 [&_svg]:text-white/80">
+                  <SelectValue>{sport === "all" ? "All sports" : sport}</SelectValue>
+                </SelectTrigger>
+                <SelectContent className="border-white/50 bg-white/85 shadow-xl backdrop-blur-xl">
+                  <SelectItem value="all">All sports</SelectItem>
+                  {SPORTS.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="lg:col-span-3">
+              <label htmlFor="hero-date" className="mb-1.5 block px-1 text-left text-xs font-semibold text-white/90">
+                Date
+              </label>
+              <Input
+                id="hero-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="h-11 border-white/30 bg-white/20 text-white tabular-nums backdrop-blur-md hover:bg-white/25 focus-visible:border-emerald-300 focus-visible:ring-emerald-300/40 [color-scheme:dark]"
+              />
+            </div>
+
+            <div className="lg:col-span-2">
+              <Button
+                type="submit"
+                size="lg"
+                className="h-11 w-full bg-[#059669] text-white shadow-lg shadow-emerald-950/30 hover:bg-[#047857]"
+              >
+                <Search className="size-4" /> Search
+              </Button>
             </div>
           </form>
 
-          {/* Sport category chips */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-            {SPORTS.map((s) => (
+          {/* Glossy Sport Category Chips */}
+          <div
+            className="mt-7 flex flex-wrap items-center justify-center gap-2.5"
+            role="group"
+            aria-label="Sport categories"
+          >
+            {SPORTS.map((s, idx) => (
               <Link
                 key={s}
                 href={`/turfs?sport=${encodeURIComponent(s)}`}
-                className="rounded-full border bg-card px-4 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary hover:bg-secondary hover:text-secondary-foreground"
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold text-white shadow-sm backdrop-blur-md transition-all duration-150",
+                  idx === 0
+                    ? "border-emerald-300/70 bg-emerald-500/35 hover:bg-emerald-500/50"
+                    : "border-white/25 bg-white/12 hover:border-white/50 hover:bg-white/25",
+                )}
               >
                 {s}
               </Link>
@@ -122,92 +160,95 @@ function LandingContent() {
         </div>
       </section>
 
-      {/* Featured turfs */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="font-heading text-2xl font-bold tracking-tight">Featured turfs</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Popular venues ready for your next match.</p>
+      {/* Featured Turfs */}
+      <section id="featured-turfs" className="border-t border-border">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground">Featured turfs</h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                Top-rated pitches with live hourly availability across Bangladesh.
+              </p>
+            </div>
+            <Link
+              href="/turfs"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-secondary-foreground"
+            >
+              Browse all turfs <ArrowRight className="size-4" />
+            </Link>
           </div>
-          <Link href="/turfs" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            View all <ArrowRight className="size-4" />
-          </Link>
-        </div>
 
-        {state === "loading" && (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <TurfCardSkeleton key={i} />
-            ))}
-          </div>
-        )}
-        {state === "empty" && (
-          <Card>
-            <EmptyState
-              icon={Trophy}
-              title="No featured turfs yet"
-              description="Check back soon or browse all available arenas."
-              action={
-                <Link href="/turfs" className={buttonVariants()}>
-                  Browse turfs
-                </Link>
-              }
-            />
-          </Card>
-        )}
-        {state === "error" && (
-          <ErrorState message="Could not load featured turfs." onRetry={() => router.refresh()} />
-        )}
-        {state === "ready" && (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {featured.map((t) => (
-              <TurfCard key={t.id} turf={t} />
-            ))}
-          </div>
-        )}
+          {state === "loading" && (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <TurfCardSkeleton key={i} />
+              ))}
+            </div>
+          )}
+          {state === "empty" && (
+            <Card>
+              <EmptyState
+                icon={Trophy}
+                title="No featured turfs yet"
+                description="Check back soon or browse all available arenas."
+                action={
+                  <Link href="/turfs" className={buttonVariants()}>
+                    Browse turfs
+                  </Link>
+                }
+              />
+            </Card>
+          )}
+          {state === "error" && (
+            <ErrorState message="Could not load featured turfs." onRetry={() => router.refresh()} />
+          )}
+          {state === "ready" && (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {featured.map((t) => (
+                <TurfCard key={t.id} turf={t} />
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="border-y bg-card">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="font-heading text-2xl font-bold tracking-tight">How it works</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Three simple steps from finding a pitch to kickoff.</p>
+      <section id="how-it-works" className="border-t border-border">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mb-10">
+            <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground">How it works</h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              From finding a pitch to kick-off in three straightforward steps.
+            </p>
           </div>
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             {[
               {
-                icon: MapPin,
-                step: "01",
+                icon: Search,
                 title: "Find a turf",
-                desc: "Filter by city, sport, price and amenities. See real hourly availability.",
+                desc: "Filter verified venues by city, sport, surface quality, and hourly rate.",
               },
               {
                 icon: CalendarDays,
-                step: "02",
-                title: "Pick your hours & pay",
-                desc: "Select 1 to 3 consecutive hours. Your slot is held for 10 minutes while you pay via SSLCommerz.",
+                title: "Pick your hours and pay",
+                desc: "Select 1 to 3 consecutive hours from the live schedule and pay securely via SSLCommerz.",
               },
               {
                 icon: CheckCircle2,
-                step: "03",
                 title: "Show up and play",
-                desc: "The turf owner approves your booking. Automatic refunds apply if a booking is declined.",
+                desc: "Your slot is locked in with the venue manager. Automatic refunds apply if declined.",
               },
             ].map((item) => {
               const Icon = item.icon;
               return (
-                <Card key={item.step} className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex size-11 items-center justify-center rounded-xl bg-secondary text-primary">
-                      <Icon className="size-5" />
-                    </div>
-                    <span className="font-heading text-sm font-bold text-muted-foreground tabular-nums">
-                      {item.step}
-                    </span>
+                <Card key={item.title} className="gap-4 p-6">
+                  <div className="flex size-11 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                    <Icon className="size-5" />
                   </div>
-                  <h3 className="mt-4 font-heading text-lg font-semibold">{item.title}</h3>
-                  <p className="mt-1.5 text-sm text-muted-foreground">{item.desc}</p>
+                  <div>
+                    <h3 className="font-heading text-lg font-semibold text-foreground">{item.title}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+                  </div>
                 </Card>
               );
             })}
@@ -215,40 +256,41 @@ function LandingContent() {
         </div>
       </section>
 
-      {/* Stats strip */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 gap-4 rounded-2xl border bg-card p-6 text-center md:grid-cols-4 md:p-8">
-          {[
-            { value: "24+", label: "Verified arenas" },
-            { value: "5", label: "Cities covered" },
-            { value: "1,200+", label: "Hours booked" },
-            { value: "100%", label: "Overlap-free slots" },
-          ].map((s) => (
-            <div key={s.label}>
-              <p className="font-heading text-3xl font-bold text-primary tabular-nums">{s.value}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{s.label}</p>
-            </div>
-          ))}
+      {/* Stats Strip */}
+      <section className="border-y border-border bg-card">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
+          <div>
+            <p className="font-heading text-3xl font-bold text-foreground tabular-nums">128</p>
+            <p className="mt-1 text-sm text-muted-foreground">Verified turfs &amp; courts</p>
+          </div>
+          <div>
+            <p className="font-heading text-3xl font-bold text-foreground tabular-nums">5</p>
+            <p className="mt-1 text-sm text-muted-foreground">Cities across Bangladesh</p>
+          </div>
+          <div>
+            <p className="font-heading text-3xl font-bold text-foreground tabular-nums">18,420</p>
+            <p className="mt-1 text-sm text-muted-foreground">Hours booked by players</p>
+          </div>
+          <div>
+            <p className="font-heading text-3xl font-bold text-[#059669] tabular-nums">99.4%</p>
+            <p className="mt-1 text-sm text-muted-foreground">On-time pitch readiness</p>
+          </div>
         </div>
       </section>
 
-      {/* Owner CTA band */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-emerald-200 bg-secondary p-8 md:flex-row md:items-center md:p-10">
-          <div className="max-w-xl">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-              <ShieldCheck className="size-4" /> For turf owners
-            </span>
-            <h2 className="mt-2 font-heading text-2xl font-bold tracking-tight text-foreground">
+      {/* Owner CTA Band */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-xl border border-[#059669] bg-secondary p-8 md:flex-row md:items-center md:p-10">
+          <div className="max-w-2xl space-y-2">
+            <h2 className="font-heading text-2xl font-bold tracking-tight text-secondary-foreground sm:text-3xl">
               Own a turf? List it on Pavilion
             </h2>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              Manage your hourly slots, approve paid requests and track earnings from one dashboard — with zero double
-              bookings.
+            <p className="text-base text-secondary-foreground/90">
+              Accept online bookings, track payouts in real time, and prevent double bookings with automated slot holds.
             </p>
           </div>
-          <Link href="/register?role=OWNER" className={buttonVariants({ size: "lg" })}>
-            List my turf <ArrowRight className="size-4" />
+          <Link href="/register?role=OWNER" className={buttonVariants({ size: "lg", className: "shrink-0" })}>
+            List your turf <ArrowRight className="size-4" />
           </Link>
         </div>
       </section>

@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -131,7 +132,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b bg-card/90 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="lg:hidden">
               <Sheet>
@@ -172,13 +173,15 @@ export function DashboardShell({ role, children }: { role: Role; children: React
                 </div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuLabel>Switch role preview</DropdownMenuLabel>
-                <DropdownMenuItem render={<Link href="/dashboard/player" />}>Player dashboard</DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/dashboard/owner" />}>Owner dashboard</DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/dashboard/admin" />}>Admin dashboard</DropdownMenuItem>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Switch role preview</DropdownMenuLabel>
+                  <DropdownMenuItem render={<Link href="/dashboard/player" />}>Player dashboard</DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/dashboard/owner" />}>Owner dashboard</DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/dashboard/admin" />}>Admin dashboard</DropdownMenuItem>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem render={<Link href="/" />}>Back to site</DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/login" />} className="text-destructive">
+                <DropdownMenuItem render={<Link href="/login" />} variant="destructive">
                   <LogOut className="size-4" /> Log out
                 </DropdownMenuItem>
               </DropdownMenuContent>

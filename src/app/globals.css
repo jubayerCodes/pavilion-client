@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Pavilion is light mode only (decision U15): no dark variant is defined. */
+/* Pavilion is light mode only (decision U15) and follows Stitch DESIGN.md tokens. */
 
 @theme inline {
   --color-background: var(--background);
@@ -43,30 +43,28 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.5rem; /* 8px for buttons/inputs; cards use rounded-xl (12px) */
   --background: #fafaf9;
   --foreground: #1c1917;
   --card: #ffffff;
   --card-foreground: #1c1917;
   --popover: #ffffff;
   --popover-foreground: #1c1917;
-  --primary: #059669;
+  --primary: #006948;            /* Stitch WCAG AA deep emerald */
   --primary-foreground: #ffffff;
-  --secondary: #ecfdf5;
+  --secondary: #ecfdf5;          /* Stitch primary-container */
   --secondary-foreground: #065f46;
-  --muted: #f5f5f4;
+  --muted: #f5f5f4;              /* Stitch surface-container-low */
   --muted-foreground: #78716c;
-  --accent: #f59e0b;
-  --accent-foreground: #1c1917;
+  --accent: #ecfdf5;             /* Soft emerald hover/focus surface for shadcn menus & selects */
+  --accent-foreground: #065f46;
   --destructive: #dc2626;
   --border: #e7e5e4;
   --input: #e7e5e4;
-  --ring: #059669;
+  --ring: #006948;
   --chart-1: #059669;
   --chart-2: #f59e0b;
   --chart-3: #3b82f6;
@@ -74,12 +72,12 @@
   --chart-5: #78716c;
   --sidebar: #ffffff;
   --sidebar-foreground: #1c1917;
-  --sidebar-primary: #059669;
+  --sidebar-primary: #006948;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #ecfdf5;
   --sidebar-accent-foreground: #065f46;
   --sidebar-border: #e7e5e4;
-  --sidebar-ring: #059669;
+  --sidebar-ring: #006948;
 }
 
 html {
@@ -98,9 +96,6 @@ html {
   h3,
   h4 {
     @apply font-heading;
-  }
-  html {
-    @apply font-sans;
   }
 }
 

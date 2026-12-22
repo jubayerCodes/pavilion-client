@@ -1,21 +1,27 @@
 import { cn } from "@/lib/utils";
 
-/** Pavilion logo: a pavilion roof arch over a pitch line, plus the wordmark. */
+/** Sports-arena pitch icon (top-down turf pitch with halfway line, center circle & goal boxes). */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn("size-8", className)} aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#059669" />
-      <path d="M5 21c2-8 6-12 11-12s9 4 11 12" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M9 21c1.4-5 3.8-7.5 7-7.5s5.6 2.500 7 7.500" fill="none" stroke="#a7f3d0" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M5 24h22" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="16" cy="24" r="0" />
+    <svg viewBox="0 0 32 32" fill="none" className={cn("size-8 shrink-0", className)} aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="#059669" />
+      {/* Outer pitch boundary */}
+      <rect x="5" y="7" width="22" height="18" rx="2.5" stroke="#ffffff" strokeWidth="1.9" />
+      {/* Halfway line */}
+      <line x1="16" y1="7" x2="16" y2="25" stroke="#a7f3d0" strokeWidth="1.6" />
+      {/* Center circle & kickoff spot */}
+      <circle cx="16" cy="16" r="3.4" stroke="#ffffff" strokeWidth="1.7" />
+      <circle cx="16" cy="16" r="1" fill="#ffffff" />
+      {/* Left & right goal boxes */}
+      <path d="M5 12.2H8.5V19.8H5" stroke="#a7f3d0" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M27 12.2H23.5V19.8H27" stroke="#a7f3d0" strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );
 }
 
 export function Logo({ className, showText = true }: { className?: string; showText?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoMark />
       {showText && <span className="font-heading text-xl font-bold tracking-tight text-foreground">Pavilion</span>}
     </span>

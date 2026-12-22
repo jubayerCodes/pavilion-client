@@ -35,7 +35,7 @@ function StatePreviewBarInner() {
   };
 
   return (
-    <div className="print-hidden fixed bottom-4 left-4 z-40 flex items-center gap-1 rounded-full border bg-card p-1 text-xs shadow-lg">
+    <div className="print-hidden fixed bottom-4 left-16 z-40 flex items-center gap-1 rounded-full border border-white/60 bg-white/85 p-1 text-xs shadow-lg backdrop-blur-xl">
       <span className="hidden pl-2 pr-1 font-medium text-muted-foreground sm:inline">UI state</span>
       {STATES.map((s) => {
         const Icon = ICONS[s];

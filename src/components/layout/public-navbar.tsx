@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -26,8 +27,8 @@ function PublicNavbarInner() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-4 sm:px-6 lg:px-8">
+      <div className="pointer-events-auto mx-auto flex h-15 max-w-6xl items-center justify-between rounded-2xl border border-white/60 bg-white/75 px-4 shadow-lg shadow-black/5 ring-1 ring-black/5 backdrop-blur-xl sm:px-6">
         <div className="flex items-center gap-8">
           <Link href="/" className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Logo />
@@ -38,8 +39,8 @@ function PublicNavbarInner() {
                 key={l.href}
                 href={l.href}
                 className={cn(
-                  "text-sm font-medium transition-colors hover:text-primary",
-                  pathname === l.href ? "text-primary" : "text-muted-foreground",
+                  "text-sm font-semibold transition-colors hover:text-primary",
+                  pathname === l.href ? "text-primary" : "text-foreground/75",
                 )}
               >
                 {l.label}
@@ -49,26 +50,34 @@ function PublicNavbarInner() {
         </div>
 
         <div className="hidden items-center gap-2 md:flex">
-          {/* Quick dashboard links for UI preview before auth is wired */}
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={<Button variant="ghost" size="sm" className="text-muted-foreground" />}
+              render={<Button variant="ghost" size="sm" className="text-foreground/80 hover:bg-black/5" />}
             >
               <LayoutDashboard className="size-4" /> Dashboards <ChevronDown className="size-3.5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuLabel>Preview role views</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem render={<Link href="/dashboard/player" />}>Player dashboard</DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/dashboard/owner" />}>Owner dashboard</DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/dashboard/admin" />}>Admin dashboard</DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Preview role views</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem render={<Link href="/dashboard/player" />}>Player dashboard</DropdownMenuItem>
+                <DropdownMenuItem render={<Link href="/dashboard/owner" />}>Owner dashboard</DropdownMenuItem>
+                <DropdownMenuItem render={<Link href="/dashboard/admin" />}>Admin dashboard</DropdownMenuItem>
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Link href="/login" className={buttonVariants({ variant: "ghost", size: "default" })}>
+          <Link
+            href="/login"
+            className={buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "border-black/10 bg-white/70 hover:bg-white",
+            })}
+          >
             Log in
           </Link>
-          <Link href="/register" className={buttonVariants({ variant: "default", size: "default" })}>
+          <Link href="/register" className={buttonVariants({ variant: "default", size: "sm" })}>
             Sign up
           </Link>
         </div>
@@ -125,7 +134,7 @@ function PublicNavbarInner() {
 
 export function PublicNavbar() {
   return (
-    <Suspense fallback={<div className="h-16 border-b bg-background/85" />}>
+    <Suspense fallback={null}>
       <PublicNavbarInner />
     </Suspense>
   );
