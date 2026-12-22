@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -10,16 +10,44 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
+import { ApiError } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
-import type { Turf } from "@/lib/types";
-import { turfs as mockTurfs } from "@/mocks/data";
+import { deleteTurf, fetchAdminTurfs, updateTurf } from "@/lib/turfs-api";
+import type { Turf, ViewState } from "@/lib/types";
 
-function AdminTurfsContent() {
-  const router = useRouter();
-  const state = usePreviewState();
-  const [list, setList] = useState<Turf[]>(mockTurfs);
+export default function AdminTurfsPage() {
+  const queryClient = useQueryClient();
   const [deleteTarget, setDeleteTarget] = useState<Turf | null>(null);
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["turfs", "admin"],
+    queryFn: () => fetchAdminTurfs({ limit: 50 }),
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => updateTurf(id, { isActive }),
+    onSuccess: (_res, vars) => {
+      toast.success(vars.isActive ? "Turf activated." : "Turf deactivated.");
+      void queryClient.invalidateQueries({ queryKey: ["turfs"] });
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not update turf."),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteTurf(id),
+    onSuccess: () => {
+      toast.success("Turf deleted.");
+      setDeleteTarget(null);
+      void queryClient.invalidateQueries({ queryKey: ["turfs"] });
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : "Could not delete turf.");
+      setDeleteTarget(null);
+    },
+  });
+
+  const list = data?.data ?? [];
+  const viewState: ViewState = isLoading ? "loading" : isError ? "error" : list.length === 0 ? "empty" : "ready";
 
   const columns: Column<Turf>[] = [
     {
@@ -54,10 +82,8 @@ function AdminTurfsContent() {
           <Button
             size="xs"
             variant="outline"
-            onClick={() => {
-              setList((prev) => prev.map((x) => (x.id === t.id ? { ...x, isActive: !x.isActive } : x)));
-              toast.success(t.isActive ? "Turf deactivated (UI preview)" : "Turf activated (UI preview)");
-            }}
+            disabled={toggleMutation.isPending}
+            onClick={() => toggleMutation.mutate({ id: t.id, isActive: !t.isActive })}
           >
             {t.isActive ? "Deactivate" : "Activate"}
           </Button>
@@ -76,8 +102,9 @@ function AdminTurfsContent() {
         columns={columns}
         data={list}
         rowKey={(t) => t.id}
-        state={state}
-        onRetry={() => router.refresh()}
+        state={viewState}
+        errorMessage={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
         emptyState={
           <EmptyState icon={Trophy} title="No turfs listed yet" description="Turfs created by owners will appear here." />
         }
@@ -87,23 +114,14 @@ function AdminTurfsContent() {
         open={!!deleteTarget}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
         title={deleteTarget ? `Delete ${deleteTarget.name}?` : "Delete turf?"}
-        description="Delete this turf? This can't be undone."
+        description="Delete this turf? This can't be undone. Turfs with active bookings must be deactivated instead."
         confirmLabel="Delete turf"
         destructive
+        loading={deleteMutation.isPending}
         onConfirm={() => {
-          if (deleteTarget) setList((prev) => prev.filter((x) => x.id !== deleteTarget.id));
-          toast.success("Turf deleted (UI preview)");
-          setDeleteTarget(null);
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
         }}
       />
     </div>
-  );
-}
-
-export default function AdminTurfsPage() {
-  return (
-    <Suspense fallback={null}>
-      <AdminTurfsContent />
-    </Suspense>
   );
 }

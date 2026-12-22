@@ -3,8 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Star, Trash2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Loader2, Plus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,7 +16,9 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/shared/page-header";
 import { TurfImage } from "@/components/shared/turf-card";
+import { ApiError } from "@/lib/api";
 import { formatHour } from "@/lib/format";
+import { createTurf, updateTurf } from "@/lib/turfs-api";
 import type { SportType, Turf } from "@/lib/types";
 import { AMENITIES, CITIES, SPORTS } from "@/mocks/data";
 import { cn } from "@/lib/utils";
@@ -23,6 +27,8 @@ const HOURS = Array.from({ length: 19 }, (_, i) => i + 6); // 6..24
 
 export function TurfForm({ initial }: { initial?: Turf }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
+
   const [name, setName] = useState(initial?.name ?? "");
   const [sportType, setSportType] = useState<SportType>(initial?.sportType ?? "Football");
   const [surface, setSurface] = useState(initial?.surface ?? "Artificial grass");
@@ -39,6 +45,8 @@ export function TurfForm({ initial }: { initial?: Turf }) {
   );
   const [newImageUrl, setNewImageUrl] = useState("");
   const [isActive, setIsActive] = useState(initial?.isActive ?? true);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const addImage = () => {
     const trimmed = newImageUrl.trim();
@@ -60,13 +68,52 @@ export function TurfForm({ initial }: { initial?: Turf }) {
   const toggleAmenity = (a: string) =>
     setAmenities((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name.trim().length < 3) return toast.error("Turf name must be at least 3 characters.");
-    if (Number(pricePerHour) <= 0) return toast.error("Price per hour must be greater than 0.");
-    if (Number(closeHour) <= Number(openHour)) return toast.error("Closing hour must be after opening hour.");
-    toast.success(initial ? "Turf updated (UI preview)" : "Turf created (UI preview)");
-    router.push("/dashboard/owner/turfs");
+    if (name.trim().length < 3) return setFormError("Turf name must be at least 3 characters.");
+    if (description.trim().length < 10) return setFormError("Description must be at least 10 characters.");
+    if (Number(pricePerHour) < 100) return setFormError("Price per hour must be at least ৳100.");
+    if (Number(closeHour) <= Number(openHour)) return setFormError("Closing hour must be after opening hour.");
+    if (!imageUrl) return setFormError("Please add at least one photo and set a featured image.");
+
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      const payload = {
+        name: name.trim(),
+        description: description.trim(),
+        city,
+        address: address.trim(),
+        sportType,
+        surface: surface.trim(),
+        pricePerHour: Number(pricePerHour),
+        openHour: Number(openHour),
+        closeHour: Number(closeHour),
+        amenities,
+        imageUrl,
+        images,
+        isActive,
+      };
+
+      if (initial) {
+        await updateTurf(initial.id, payload);
+        toast.success("Turf updated.");
+      } else {
+        await createTurf(payload);
+        toast.success("Turf created.");
+      }
+
+      await queryClient.invalidateQueries({ queryKey: ["turfs"] });
+      router.push("/dashboard/owner/turfs");
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setFormError(err.errors?.[0]?.message || err.message);
+      } else {
+        setFormError("Could not save turf. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -75,6 +122,12 @@ export function TurfForm({ initial }: { initial?: Turf }) {
         title={initial ? `Edit ${initial.name}` : "Add a new turf"}
         description="Fill in the details players will see on Pavilion."
       />
+
+      {formError && (
+        <Alert variant="destructive" className="max-w-3xl">
+          <AlertDescription>{formError}</AlertDescription>
+        </Alert>
+      )}
 
       <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
         <Card className="space-y-4 p-6">
@@ -96,7 +149,7 @@ export function TurfForm({ initial }: { initial?: Turf }) {
               <Label className="mb-1.5 block">Sport</Label>
               <Select value={sportType} onValueChange={(v) => setSportType((v as SportType) ?? "Football")}>
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  <SelectValue>{sportType}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {SPORTS.map((s) => (
@@ -142,7 +195,7 @@ export function TurfForm({ initial }: { initial?: Turf }) {
               <Label className="mb-1.5 block">City</Label>
               <Select value={city} onValueChange={(v) => setCity(v ?? "Dhaka")}>
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  <SelectValue>{city}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {CITIES.map((c) => (
@@ -169,7 +222,7 @@ export function TurfForm({ initial }: { initial?: Turf }) {
         </Card>
 
         <Card className="space-y-4 p-6">
-          <h2 className="font-heading text-base font-semibold">Pricing & opening hours</h2>
+          <h2 className="font-heading text-base font-semibold">Pricing &amp; opening hours</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <Label htmlFor="t-price" className="mb-1.5 block">
@@ -189,7 +242,7 @@ export function TurfForm({ initial }: { initial?: Turf }) {
               <Label className="mb-1.5 block">Open hour</Label>
               <Select value={openHour} onValueChange={(v) => setOpenHour(v ?? "6")}>
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  <SelectValue>{formatHour(Number(openHour))}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {HOURS.slice(0, -1).map((h) => (
@@ -204,7 +257,7 @@ export function TurfForm({ initial }: { initial?: Turf }) {
               <Label className="mb-1.5 block">Close hour</Label>
               <Select value={closeHour} onValueChange={(v) => setCloseHour(v ?? "23")}>
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  <SelectValue>{formatHour(Number(closeHour))}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {HOURS.slice(1).map((h) => (
@@ -326,7 +379,8 @@ export function TurfForm({ initial }: { initial?: Turf }) {
           <Link href="/dashboard/owner/turfs" className={buttonVariants({ variant: "outline" })}>
             Cancel
           </Link>
-          <Button type="submit" size="lg">
+          <Button type="submit" size="lg" disabled={submitting}>
+            {submitting && <Loader2 className="animate-spin" />}
             Save turf
           </Button>
         </div>

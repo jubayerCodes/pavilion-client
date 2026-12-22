@@ -1,11 +1,39 @@
+"use client";
+
 import { Suspense, use } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TurfForm } from "@/components/dashboard/turf-form";
-import { turfs } from "@/mocks/data";
+import { ErrorState } from "@/components/shared/states";
+import { fetchTurfById } from "@/lib/turfs-api";
 
 function EditTurfInner({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const turf = turfs.find((t) => t.id === id) ?? turfs[0];
-  return <TurfForm initial={turf} />;
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["turfs", "detail", id],
+    queryFn: () => fetchTurfById(id),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="max-w-3xl space-y-6" aria-busy="true">
+        <Skeleton className="h-9 w-64" />
+        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-44 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <ErrorState
+        message={error instanceof Error ? error.message : "Could not load turf."}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+
+  return <TurfForm initial={data} />;
 }
 
 export default function OwnerEditTurfPage({ params }: { params: Promise<{ id: string }> }) {
