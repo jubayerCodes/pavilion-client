@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,66 +14,65 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { PageHeader } from "@/components/shared/page-header";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
 import { TurfCard, TurfCardSkeleton } from "@/components/shared/turf-card";
-import { CITIES, SPORTS, turfs } from "@/mocks/data";
+import { fetchTurfs } from "@/lib/turfs-api";
+import { CITIES, SPORTS } from "@/mocks/data";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 6;
+const SORT_LABELS: Record<string, string> = {
+  newest: "Newest",
+  price_asc: "Price: Low to high",
+  price_desc: "Price: High to low",
+  name: "Name: A to Z",
+};
 
 function TurfsListingContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
-  const state = usePreviewState();
-
-  const [search, setSearch] = useState(params.get("search") ?? "");
-  const [city, setCity] = useState(params.get("city") ?? "all");
-  const [sport, setSport] = useState(params.get("sport") ?? "all");
-  const [minPrice, setMinPrice] = useState(params.get("minPrice") ?? "");
-  const [maxPrice, setMaxPrice] = useState(params.get("maxPrice") ?? "");
-  const [sort, setSort] = useState(params.get("sort") ?? "newest");
-  const [page, setPage] = useState(1);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const clearAll = () => {
-    setSearch("");
-    setCity("all");
-    setSport("all");
-    setMinPrice("");
-    setMaxPrice("");
-    setSort("newest");
-    setPage(1);
-  };
+  // All filter/sort/page state lives in the URL query string (PRD F2)
+  const search = params.get("search") ?? "";
+  const city = params.get("city") ?? "all";
+  const sport = params.get("sport") ?? "all";
+  const minPrice = params.get("minPrice") ?? "";
+  const maxPrice = params.get("maxPrice") ?? "";
+  const sort = params.get("sort") ?? "newest";
+  const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
 
-  // UI-only local filtering over fixture data (will be replaced by server-side query params in M3)
-  const filtered = useMemo(() => {
-    let list = turfs.filter((t) => t.isActive);
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter((t) => t.name.toLowerCase().includes(q) || t.address.toLowerCase().includes(q));
-    }
-    if (city !== "all") list = list.filter((t) => t.city === city);
-    if (sport !== "all") list = list.filter((t) => t.sportType === sport);
-    if (minPrice) list = list.filter((t) => t.pricePerHour >= Number(minPrice));
-    if (maxPrice) list = list.filter((t) => t.pricePerHour <= Number(maxPrice));
+  const updateParams = useCallback(
+    (patch: Record<string, string | number | null>, resetPage = true) => {
+      const next = new URLSearchParams(params.toString());
+      for (const [key, val] of Object.entries(patch)) {
+        if (val === null || val === "" || val === "all") next.delete(key);
+        else next.set(key, String(val));
+      }
+      if (resetPage) next.delete("page");
+      const qs = next.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [params, pathname, router],
+  );
 
-    const sorted = [...list];
-    if (sort === "price_asc") sorted.sort((a, b) => a.pricePerHour - b.pricePerHour);
-    else if (sort === "price_desc") sorted.sort((a, b) => b.pricePerHour - a.pricePerHour);
-    else if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
-    return sorted;
-  }, [search, city, sport, minPrice, maxPrice, sort]);
+  const clearAll = () => router.replace(pathname, { scroll: false });
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["turfs", "list", { search, city, sport, minPrice, maxPrice, sort, page }],
+    queryFn: () => fetchTurfs({ search, city, sport, minPrice, maxPrice, sort, page, limit: PAGE_SIZE }),
+    placeholderData: (prev) => prev,
+  });
+
+  const items = data?.data ?? [];
+  const meta = data?.meta ?? { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 };
 
   const activeChips: { label: string; onRemove: () => void }[] = [];
-  if (search.trim()) activeChips.push({ label: `Search: ${search}`, onRemove: () => setSearch("") });
-  if (city !== "all") activeChips.push({ label: `City: ${city}`, onRemove: () => setCity("all") });
-  if (sport !== "all") activeChips.push({ label: `Sport: ${sport}`, onRemove: () => setSport("all") });
-  if (minPrice) activeChips.push({ label: `Min: ৳${minPrice}`, onRemove: () => setMinPrice("") });
-  if (maxPrice) activeChips.push({ label: `Max: ৳${maxPrice}`, onRemove: () => setMaxPrice("") });
+  if (search.trim()) activeChips.push({ label: `Search: ${search}`, onRemove: () => updateParams({ search: null }) });
+  if (city !== "all") activeChips.push({ label: `City: ${city}`, onRemove: () => updateParams({ city: null }) });
+  if (sport !== "all") activeChips.push({ label: `Sport: ${sport}`, onRemove: () => updateParams({ sport: null }) });
+  if (minPrice) activeChips.push({ label: `Min: ৳${minPrice}`, onRemove: () => updateParams({ minPrice: null }) });
+  if (maxPrice) activeChips.push({ label: `Max: ৳${maxPrice}`, onRemove: () => updateParams({ maxPrice: null }) });
 
   const filterForm = (
     <div className="space-y-5">
@@ -85,10 +85,7 @@ function TurfsListingContent() {
           <Input
             id="turf-search"
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => updateParams({ search: e.target.value })}
             placeholder="Name or area..."
             className="pl-9"
           />
@@ -97,15 +94,9 @@ function TurfsListingContent() {
 
       <div>
         <Label className="mb-1.5 block text-sm">City</Label>
-        <Select
-          value={city}
-          onValueChange={(v) => {
-            setCity(v ?? "all");
-            setPage(1);
-          }}
-        >
+        <Select value={city} onValueChange={(v) => updateParams({ city: v ?? "all" })}>
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="All cities" />
+            <SelectValue>{city === "all" ? "All cities" : city}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All cities</SelectItem>
@@ -123,10 +114,7 @@ function TurfsListingContent() {
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
-            onClick={() => {
-              setSport("all");
-              setPage(1);
-            }}
+            onClick={() => updateParams({ sport: null })}
             className={cn(
               "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
               sport === "all"
@@ -140,10 +128,7 @@ function TurfsListingContent() {
             <button
               key={s}
               type="button"
-              onClick={() => {
-                setSport(s);
-                setPage(1);
-              }}
+              onClick={() => updateParams({ sport: s })}
               className={cn(
                 "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                 sport === s
@@ -165,20 +150,14 @@ function TurfsListingContent() {
             inputMode="numeric"
             placeholder="Min"
             value={minPrice}
-            onChange={(e) => {
-              setMinPrice(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => updateParams({ minPrice: e.target.value })}
           />
           <Input
             type="number"
             inputMode="numeric"
             placeholder="Max"
             value={maxPrice}
-            onChange={(e) => {
-              setMaxPrice(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => updateParams({ maxPrice: e.target.value })}
           />
         </div>
       </div>
@@ -196,14 +175,11 @@ function TurfsListingContent() {
       <PageHeader title="Find a turf" description="Browse verified arenas and book your next match by the hour." />
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[260px_1fr]">
-        {/* Desktop filter sidebar */}
         <aside className="hidden lg:block">
           <Card className="sticky top-24 p-5">{filterForm}</Card>
         </aside>
 
-        {/* Main listing */}
         <div className="space-y-5">
-          {/* Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="lg:hidden">
@@ -230,15 +206,15 @@ function TurfsListingContent() {
                 </Sheet>
               </div>
               <p className="text-sm text-muted-foreground tabular-nums">
-                {state === "loading" ? "Loading turfs..." : `${filtered.length} turfs found`}
+                {isLoading ? "Loading turfs..." : `${meta.total} turfs found`}
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Sort by</span>
-              <Select value={sort} onValueChange={(v) => setSort(v ?? "newest")}>
+              <Select value={sort} onValueChange={(v) => updateParams({ sort: v ?? "newest" })}>
                 <SelectTrigger className="w-44">
-                  <SelectValue />
+                  <SelectValue>{SORT_LABELS[sort] ?? "Newest"}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="newest">Newest</SelectItem>
@@ -250,7 +226,6 @@ function TurfsListingContent() {
             </div>
           </div>
 
-          {/* Active filter chips */}
           {activeChips.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               {activeChips.map((chip) => (
@@ -269,8 +244,7 @@ function TurfsListingContent() {
             </div>
           )}
 
-          {/* Data views */}
-          {state === "loading" && (
+          {isLoading && (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <TurfCardSkeleton key={i} />
@@ -278,11 +252,14 @@ function TurfsListingContent() {
             </div>
           )}
 
-          {state === "error" && (
-            <ErrorState message="Could not load turfs. Please try again." onRetry={() => router.refresh()} />
+          {isError && (
+            <ErrorState
+              message={error instanceof Error ? error.message : "Could not load turfs. Please try again."}
+              onRetry={() => void refetch()}
+            />
           )}
 
-          {(state === "empty" || (state === "ready" && pageItems.length === 0)) && (
+          {!isLoading && !isError && items.length === 0 && (
             <Card>
               <EmptyState
                 icon={Search}
@@ -293,14 +270,18 @@ function TurfsListingContent() {
             </Card>
           )}
 
-          {state === "ready" && pageItems.length > 0 && (
+          {!isLoading && !isError && items.length > 0 && (
             <>
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {pageItems.map((t) => (
+                {items.map((t) => (
                   <TurfCard key={t.id} turf={t} />
                 ))}
               </div>
-              <PaginationBar page={safePage} totalPages={totalPages} onPageChange={setPage} />
+              <PaginationBar
+                page={meta.page}
+                totalPages={meta.totalPages}
+                onPageChange={(nextPage) => updateParams({ page: nextPage }, false)}
+              />
             </>
           )}
         </div>

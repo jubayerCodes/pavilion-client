@@ -3,49 +3,48 @@
 import { Suspense, use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Clock, Lightbulb, MapPin, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/components/providers/app-providers";
 import { BookingSummary } from "@/components/shared/booking-summary";
 import { SlotGrid, SlotGridSkeleton, type SlotSelection } from "@/components/shared/slot-grid";
-import { EmptyState, ErrorState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
+import { ErrorState } from "@/components/shared/states";
 import { AMENITY_ICONS, TurfImage } from "@/components/shared/turf-card";
 import { formatBDT, formatHour, formatTimeRange } from "@/lib/format";
-import { demoSlots, turfs } from "@/mocks/data";
+import { fetchTurfById, fetchTurfSlots } from "@/lib/turfs-api";
+
+const todayDateStr = () => new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const maxDateStr = () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 function TurfDetailsContent({ id }: { id: string }) {
   const router = useRouter();
-  const state = usePreviewState();
-  const turf = turfs.find((t) => t.id === id) ?? turfs[0];
+  const { user } = useAuth();
 
-  const [date, setDate] = useState("2026-12-26");
-  const [selection, setSelection] = useState<SlotSelection | null>({ start: 19, hours: 2 });
-  const gallery = turf.images?.length ? turf.images : [turf.imageUrl];
-  const [activePhoto, setActivePhoto] = useState(turf.imageUrl);
-  const slots = demoSlots(turf);
+  const [date, setDate] = useState(todayDateStr);
+  const [selection, setSelection] = useState<SlotSelection | null>(null);
+  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
 
-  const handleLimit = (reason: "max" | "blocked") => {
-    if (reason === "max") toast.info("You can book up to 3 hours at a time.");
-    else toast.info("Hours must be consecutive and available.");
-  };
+  const turfQuery = useQuery({
+    queryKey: ["turfs", "detail", id],
+    queryFn: () => fetchTurfById(id),
+  });
 
-  const handleBook = () => {
-    if (!selection) {
-      toast.error("Please select at least 1 hour slot first.");
-      return;
-    }
-    router.push("/checkout/b3");
-  };
+  const slotsQuery = useQuery({
+    queryKey: ["turfs", "slots", id, date],
+    queryFn: () => fetchTurfSlots(id, date),
+    enabled: !!turfQuery.data,
+  });
 
-  if (state === "loading") {
+  if (turfQuery.isLoading) {
     return (
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
         <Skeleton className="h-5 w-28" />
@@ -67,34 +66,40 @@ function TurfDetailsContent({ id }: { id: string }) {
     );
   }
 
-  if (state === "error") {
+  if (turfQuery.isError || !turfQuery.data) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <ErrorState message="Could not load turf details." onRetry={() => router.refresh()} />
+        <ErrorState
+          message={turfQuery.error instanceof Error ? turfQuery.error.message : "Could not load turf details."}
+          onRetry={() => void turfQuery.refetch()}
+        />
       </div>
     );
   }
 
-  if (state === "empty") {
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <Card>
-          <EmptyState
-            icon={ShieldAlert}
-            title="This turf is currently unavailable"
-            description="The owner has temporarily paused bookings for this venue."
-            action={
-              <Link href="/turfs" className={buttonVariants()}>
-                Browse other turfs
-              </Link>
-            }
-          />
-        </Card>
-      </div>
-    );
-  }
-
+  const turf = turfQuery.data;
+  const gallery = turf.images.length ? turf.images : [turf.imageUrl];
+  const activePhoto = selectedPhoto ?? turf.imageUrl;
+  const slots = slotsQuery.data?.slots ?? [];
+  const isOwnerOfTurf = user?.id === turf.ownerId;
   const total = selection ? turf.pricePerHour * selection.hours : 0;
+
+  const handleLimit = (reason: "max" | "blocked") => {
+    if (reason === "max") toast.info("You can book up to 3 hours at a time.");
+    else toast.info("Hours must be consecutive and available.");
+  };
+
+  const handleBook = () => {
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent(`/turfs/${turf.id}`)}`);
+      return;
+    }
+    if (!selection) {
+      toast.error("Please select at least 1 hour slot first.");
+      return;
+    }
+    toast.info("Live booking creation + SSLCommerz checkout will be wired in M4!");
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 pb-24 sm:px-6 lg:px-8 lg:pb-12">
@@ -105,7 +110,7 @@ function TurfDetailsContent({ id }: { id: string }) {
         <ArrowLeft className="size-4" /> Back to turfs
       </Link>
 
-      {/* Hero photo gallery (featured image + clickable thumbnails) */}
+      {/* Photo gallery (featured image + clickable thumbnails) */}
       <div className="space-y-3">
         <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border bg-muted md:aspect-[21/9]">
           <TurfImage src={activePhoto} alt={turf.name} className="size-full" />
@@ -121,10 +126,12 @@ function TurfDetailsContent({ id }: { id: string }) {
               <button
                 key={`${url}-${idx}`}
                 type="button"
-                onClick={() => setActivePhoto(url)}
+                onClick={() => setSelectedPhoto(url)}
                 aria-label={`View photo ${idx + 1}`}
                 className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border transition-all ${
-                  activePhoto === url ? "border-primary ring-2 ring-primary/30" : "border-border opacity-75 hover:opacity-100"
+                  activePhoto === url
+                    ? "border-primary ring-2 ring-primary/30"
+                    : "border-border opacity-75 hover:opacity-100"
                 }`}
               >
                 <TurfImage src={url} alt={`${turf.name} photo ${idx + 1}`} className="size-full" />
@@ -162,9 +169,8 @@ function TurfDetailsContent({ id }: { id: string }) {
         </div>
       </div>
 
-      {/* Main 2-column grid */}
+      {/* 2-column content + sticky booking card */}
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
-        {/* Left details */}
         <div className="space-y-6 lg:col-span-2">
           <Card className="p-6">
             <h2 className="font-heading text-lg font-semibold">About this arena</h2>
@@ -189,7 +195,7 @@ function TurfDetailsContent({ id }: { id: string }) {
           </Card>
 
           <Card className="p-6">
-            <h2 className="font-heading text-lg font-semibold">Opening hours & booking rules</h2>
+            <h2 className="font-heading text-lg font-semibold">Opening hours &amp; booking rules</h2>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex items-start gap-3">
                 <Clock className="mt-0.5 size-5 text-primary" />
@@ -213,14 +219,11 @@ function TurfDetailsContent({ id }: { id: string }) {
           </Card>
         </div>
 
-        {/* Right sticky booking card */}
         <div>
           <Card className="sticky top-24 space-y-5 p-5">
             <div>
               <h2 className="font-heading text-lg font-semibold">Book your slot</h2>
-              <p className="text-xs text-muted-foreground">
-                Pick a date and click 1 to 3 consecutive free hours.
-              </p>
+              <p className="text-xs text-muted-foreground">Pick a date and click 1 to 3 consecutive free hours.</p>
             </div>
 
             {!turf.isActive && (
@@ -239,15 +242,24 @@ function TurfDetailsContent({ id }: { id: string }) {
                 id="booking-date"
                 type="date"
                 value={date}
-                min="2026-12-22"
-                max="2027-01-21"
-                onChange={(e) => setDate(e.target.value)}
+                min={todayDateStr()}
+                max={maxDateStr()}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  setSelection(null);
+                }}
               />
             </div>
 
             <div>
               <Label className="mb-2 block text-sm">Available hours</Label>
-              <SlotGrid slots={slots} value={selection} onChange={setSelection} maxHours={3} onLimit={handleLimit} />
+              {slotsQuery.isLoading ? (
+                <SlotGridSkeleton />
+              ) : slotsQuery.isError ? (
+                <ErrorState message="Could not load slots." onRetry={() => void slotsQuery.refetch()} className="py-6" />
+              ) : (
+                <SlotGrid slots={slots} value={selection} onChange={setSelection} maxHours={3} onLimit={handleLimit} />
+              )}
             </div>
 
             {selection ? (
@@ -273,35 +285,43 @@ function TurfDetailsContent({ id }: { id: string }) {
 
             <Separator />
 
-            <Button
-              size="lg"
-              className="h-11 w-full"
-              disabled={!turf.isActive || !selection}
-              onClick={handleBook}
-            >
-              {selection ? `Book & Pay · ${formatBDT(total)}` : "Select a time slot"}
-            </Button>
-            <p className="text-center text-xs text-muted-foreground">
-              Your slot is held for 10 minutes at checkout.
-            </p>
+            {isOwnerOfTurf ? (
+              <div className="rounded-lg border bg-muted p-3 text-center text-sm font-medium text-muted-foreground">
+                You own this turf
+              </div>
+            ) : (
+              <Button
+                size="lg"
+                className="h-11 w-full"
+                disabled={!turf.isActive || !selection}
+                onClick={handleBook}
+              >
+                {selection ? `Book & Pay · ${formatBDT(total)}` : "Select a time slot"}
+              </Button>
+            )}
+            <p className="text-center text-xs text-muted-foreground">Your slot is held for 10 minutes at checkout.</p>
           </Card>
         </div>
       </div>
 
       {/* Mobile sticky bottom booking bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t bg-card px-4 py-3 shadow-lg lg:hidden">
-        <div>
-          <p className="text-xs text-muted-foreground">
-            {selection ? `${selection.hours}h · ${formatTimeRange(selection.start, selection.start + selection.hours)}` : "Per hour"}
-          </p>
-          <p className="font-heading text-lg font-bold tabular-nums">
-            {formatBDT(selection ? total : turf.pricePerHour)}
-          </p>
+      {!isOwnerOfTurf && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t bg-card px-4 py-3 shadow-lg lg:hidden">
+          <div>
+            <p className="text-xs text-muted-foreground">
+              {selection
+                ? `${selection.hours}h · ${formatTimeRange(selection.start, selection.start + selection.hours)}`
+                : "Per hour"}
+            </p>
+            <p className="font-heading text-lg font-bold tabular-nums">
+              {formatBDT(selection ? total : turf.pricePerHour)}
+            </p>
+          </div>
+          <Button size="lg" disabled={!turf.isActive || !selection} onClick={handleBook}>
+            Book &amp; Pay
+          </Button>
         </div>
-        <Button size="lg" disabled={!turf.isActive || !selection} onClick={handleBook}>
-          Book & Pay
-        </Button>
-      </div>
+      )}
     </div>
   );
 }

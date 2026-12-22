@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarDays, CheckCircle2, Search, Trophy } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,21 +11,24 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TurfCard, TurfCardSkeleton } from "@/components/shared/turf-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
-import { CITIES, SPORTS, turfs } from "@/mocks/data";
+import { fetchTurfs } from "@/lib/turfs-api";
+import { CITIES, SPORTS } from "@/mocks/data";
 import { cn } from "@/lib/utils";
 
-const HERO_TURF_BG =
-  "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=1800&q=80";
+const HERO_TURF_BG = "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=1800&q=80";
 
 function LandingContent() {
   const router = useRouter();
-  const state = usePreviewState();
   const [city, setCity] = useState("all");
   const [sport, setSport] = useState("all");
-  const [date, setDate] = useState("2026-12-26");
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
 
-  const featured = turfs.filter((t) => t.isActive).slice(0, 4);
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["turfs", "featured"],
+    queryFn: () => fetchTurfs({ limit: 4, sort: "newest" }),
+  });
+
+  const featured = data?.data ?? [];
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,18 +43,15 @@ function LandingContent() {
     <div>
       {/* Full-bleed Turf Background Hero with Glossy Glassmorphism Controls */}
       <section className="relative overflow-hidden bg-stone-950">
-        {/* Background turf photo */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
+          className="absolute inset-0 scale-105 bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: `url(${HERO_TURF_BG})` }}
         />
-        {/* Rich dark emerald-charcoal scrim for crisp white-text contrast */}
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-br from-[#022c22]/85 via-stone-950/70 to-[#064e3b]/80"
         />
-        {/* Subtle top glossy sheen */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/10 to-transparent"
@@ -73,7 +74,6 @@ function LandingContent() {
             </p>
           </div>
 
-          {/* Glossy Frosted-Glass Search Bar */}
           <form
             onSubmit={handleSearch}
             className="mx-auto mt-10 grid max-w-4xl grid-cols-1 items-end gap-3 rounded-2xl border border-white/30 bg-white/15 p-4 shadow-2xl ring-1 ring-white/20 backdrop-blur-xl sm:grid-cols-2 lg:grid-cols-12"
@@ -136,7 +136,6 @@ function LandingContent() {
             </div>
           </form>
 
-          {/* Glossy Sport Category Chips */}
           <div
             className="mt-7 flex flex-wrap items-center justify-center gap-2.5"
             role="group"
@@ -178,14 +177,15 @@ function LandingContent() {
             </Link>
           </div>
 
-          {state === "loading" && (
+          {isLoading && (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => (
                 <TurfCardSkeleton key={i} />
               ))}
             </div>
           )}
-          {state === "empty" && (
+          {isError && <ErrorState message="Could not load featured turfs." onRetry={() => void refetch()} />}
+          {!isLoading && !isError && featured.length === 0 && (
             <Card>
               <EmptyState
                 icon={Trophy}
@@ -199,10 +199,7 @@ function LandingContent() {
               />
             </Card>
           )}
-          {state === "error" && (
-            <ErrorState message="Could not load featured turfs." onRetry={() => router.refresh()} />
-          )}
-          {state === "ready" && (
+          {!isLoading && !isError && featured.length > 0 && (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {featured.map((t) => (
                 <TurfCard key={t.id} turf={t} />
@@ -260,7 +257,7 @@ function LandingContent() {
       <section className="border-y border-border bg-card">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
           <div>
-            <p className="font-heading text-3xl font-bold text-foreground tabular-nums">128</p>
+            <p className="font-heading text-3xl font-bold text-foreground tabular-nums">{data?.meta.total ?? 10}+</p>
             <p className="mt-1 text-sm text-muted-foreground">Verified turfs &amp; courts</p>
           </div>
           <div>
@@ -268,12 +265,12 @@ function LandingContent() {
             <p className="mt-1 text-sm text-muted-foreground">Cities across Bangladesh</p>
           </div>
           <div>
-            <p className="font-heading text-3xl font-bold text-foreground tabular-nums">18,420</p>
-            <p className="mt-1 text-sm text-muted-foreground">Hours booked by players</p>
+            <p className="font-heading text-3xl font-bold text-foreground tabular-nums">1–3 hrs</p>
+            <p className="mt-1 text-sm text-muted-foreground">Flexible consecutive booking</p>
           </div>
           <div>
-            <p className="font-heading text-3xl font-bold text-[#059669] tabular-nums">99.4%</p>
-            <p className="mt-1 text-sm text-muted-foreground">On-time pitch readiness</p>
+            <p className="font-heading text-3xl font-bold text-[#059669] tabular-nums">100%</p>
+            <p className="mt-1 text-sm text-muted-foreground">Overlap-free slot protection</p>
           </div>
         </div>
       </section>
