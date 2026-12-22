@@ -28,6 +28,8 @@ function TurfDetailsContent({ id }: { id: string }) {
 
   const [date, setDate] = useState("2026-12-26");
   const [selection, setSelection] = useState<SlotSelection | null>({ start: 19, hours: 2 });
+  const gallery = turf.images?.length ? turf.images : [turf.imageUrl];
+  const [activePhoto, setActivePhoto] = useState(turf.imageUrl);
   const slots = demoSlots(turf);
 
   const handleLimit = (reason: "max" | "blocked") => {
@@ -103,9 +105,33 @@ function TurfDetailsContent({ id }: { id: string }) {
         <ArrowLeft className="size-4" /> Back to turfs
       </Link>
 
-      {/* Hero photo */}
-      <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border bg-muted md:aspect-[21/9]">
-        <TurfImage src={turf.imageUrl} alt={turf.name} className="size-full" />
+      {/* Hero photo gallery (featured image + clickable thumbnails) */}
+      <div className="space-y-3">
+        <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border bg-muted md:aspect-[21/9]">
+          <TurfImage src={activePhoto} alt={turf.name} className="size-full" />
+          {activePhoto === turf.imageUrl && (
+            <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-foreground shadow-sm backdrop-blur-sm">
+              Featured photo
+            </span>
+          )}
+        </div>
+        {gallery.length > 1 && (
+          <div className="flex gap-2.5 overflow-x-auto pb-1">
+            {gallery.map((url, idx) => (
+              <button
+                key={`${url}-${idx}`}
+                type="button"
+                onClick={() => setActivePhoto(url)}
+                aria-label={`View photo ${idx + 1}`}
+                className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border transition-all ${
+                  activePhoto === url ? "border-primary ring-2 ring-primary/30" : "border-border opacity-75 hover:opacity-100"
+                }`}
+              >
+                <TurfImage src={url} alt={`${turf.name} photo ${idx + 1}`} className="size-full" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Header */}
@@ -233,7 +259,8 @@ function TurfDetailsContent({ id }: { id: string }) {
                 <BookingSummary
                   turfName={turf.name}
                   date={date}
-                  startHour={selection.start}
+                  startsAt={selection.start}
+                  endsAt={selection.start + selection.hours}
                   hours={selection.hours}
                   pricePerHour={turf.pricePerHour}
                 />

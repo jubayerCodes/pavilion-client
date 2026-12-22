@@ -82,8 +82,9 @@ function PaymentResultContent() {
             <div className="mt-6 rounded-xl border bg-background p-4">
               <BookingSummary
                 turfName={booking.turf.name}
-                date={booking.bookingDate}
-                startHour={booking.startHour}
+                date={booking.startsAt}
+                startsAt={booking.startsAt}
+                endsAt={booking.endsAt}
                 hours={booking.hours}
                 pricePerHour={Math.round(booking.totalPrice / booking.hours)}
               />

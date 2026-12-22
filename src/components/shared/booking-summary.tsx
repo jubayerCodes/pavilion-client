@@ -4,18 +4,19 @@ import { Separator } from "@/components/ui/separator";
 interface BookingSummaryProps {
   turfName: string;
   date: string; // YYYY-MM-DD
-  startHour: number;
+  startsAt: string | number;
+  endsAt: string | number;
   hours: number;
   pricePerHour: number;
 }
 
 /** Pure display of the price formula. The server recalculates the real total. */
-export function BookingSummary({ turfName, date, startHour, hours, pricePerHour }: BookingSummaryProps) {
+export function BookingSummary({ turfName, date, startsAt, endsAt, hours, pricePerHour }: BookingSummaryProps) {
   const total = pricePerHour * hours;
   const rows: [string, string][] = [
     ["Turf", turfName],
     ["Date", formatDate(date)],
-    ["Time", formatTimeRange(startHour, startHour + hours)],
+    ["Time", formatTimeRange(startsAt, endsAt)],
   ];
   return (
     <dl className="space-y-2 text-sm">

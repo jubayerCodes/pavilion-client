@@ -48,8 +48,8 @@ function PlayerBookingsContent() {
         </div>
       ),
     },
-    { key: "date", header: "Date", cell: (b) => formatDate(b.bookingDate) },
-    { key: "time", header: "Time", cell: (b) => formatTimeRange(b.startHour, b.endHour) },
+    { key: "date", header: "Date", cell: (b) => formatDate(b.startsAt) },
+    { key: "time", header: "Time", cell: (b) => formatTimeRange(b.startsAt, b.endsAt) },
     { key: "hours", header: "Hours", cell: (b) => `${b.hours}h` },
     { key: "total", header: "Total", cell: (b) => <span className="font-medium tabular-nums">{formatBDT(b.totalPrice)}</span> },
     { key: "status", header: "Booking", cell: (b) => <StatusBadge kind="booking" status={b.status} /> },

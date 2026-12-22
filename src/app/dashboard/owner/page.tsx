@@ -87,10 +87,10 @@ function OwnerOverviewContent() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">{b.turf.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {b.playerName} · {formatDate(b.bookingDate)}
+                        {b.playerName} · {formatDate(b.startsAt)}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {formatTimeRange(b.startHour, b.endHour)} ·{" "}
+                        {formatTimeRange(b.startsAt, b.endsAt)} ·{" "}
                         <span className="font-medium text-foreground tabular-nums">{formatBDT(b.totalPrice)}</span>
                       </p>
                     </div>

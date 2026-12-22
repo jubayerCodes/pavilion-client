@@ -109,7 +109,7 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
               <h2 className="truncate font-heading text-lg font-semibold">{booking.turf.name}</h2>
               <p className="text-sm text-muted-foreground">{booking.turf.city}</p>
               <p className="mt-1 text-sm font-medium text-primary">
-                {formatTimeRange(booking.startHour, booking.endHour)} ({booking.hours}{" "}
+                {formatTimeRange(booking.startsAt, booking.endsAt)} ({booking.hours}{" "}
                 {booking.hours === 1 ? "hour" : "hours"})
               </p>
             </div>
@@ -119,8 +119,9 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
 
           <BookingSummary
             turfName={booking.turf.name}
-            date={booking.bookingDate}
-            startHour={booking.startHour}
+            date={booking.startsAt}
+            startsAt={booking.startsAt}
+            endsAt={booking.endsAt}
             hours={booking.hours}
             pricePerHour={pricePerHour}
           />

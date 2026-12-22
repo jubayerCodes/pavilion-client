@@ -40,8 +40,8 @@ function PlayerOverviewContent() {
         </div>
       ),
     },
-    { key: "date", header: "Date", cell: (b) => formatDate(b.bookingDate) },
-    { key: "time", header: "Time", cell: (b) => formatTimeRange(b.startHour, b.endHour) },
+    { key: "date", header: "Date", cell: (b) => formatDate(b.startsAt) },
+    { key: "time", header: "Time", cell: (b) => formatTimeRange(b.startsAt, b.endsAt) },
     { key: "total", header: "Total", cell: (b) => <span className="font-medium tabular-nums">{formatBDT(b.totalPrice)}</span> },
     { key: "status", header: "Booking", cell: (b) => <StatusBadge kind="booking" status={b.status} /> },
     {
@@ -91,8 +91,8 @@ function PlayerOverviewContent() {
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="size-3.5" /> {nextBooking.turf.city}
                 </span>
-                <span>{formatDate(nextBooking.bookingDate)}</span>
-                <span>{formatTimeRange(nextBooking.startHour, nextBooking.endHour)}</span>
+                <span>{formatDate(nextBooking.startsAt)}</span>
+                <span>{formatTimeRange(nextBooking.startsAt, nextBooking.endsAt)}</span>
               </p>
             </div>
           </div>

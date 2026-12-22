@@ -37,6 +37,7 @@ export interface Turf {
   closeHour: number;
   amenities: string[];
   imageUrl: string;
+  images: string[];
   isActive: boolean;
 }
 
@@ -56,9 +57,8 @@ export interface Booking {
   turf: Pick<Turf, "id" | "name" | "city" | "imageUrl">;
   playerName: string;
   playerEmail: string;
-  bookingDate: string; // YYYY-MM-DD
-  startHour: number;
-  endHour: number;
+  startsAt: string; // ISO-8601 TIMESTAMPTZ (e.g. "2026-12-26T18:00:00+06:00")
+  endsAt: string; // ISO-8601 TIMESTAMPTZ (e.g. "2026-12-26T20:00:00+06:00")
   hours: 1 | 2 | 3;
   totalPrice: number;
   status: BookingStatus;

@@ -36,8 +36,8 @@ function OwnerRequestsContent() {
       ),
     },
     { key: "turf", header: "Turf", cell: (b) => b.turf.name },
-    { key: "date", header: "Date", cell: (b) => formatDate(b.bookingDate) },
-    { key: "time", header: "Time", cell: (b) => formatTimeRange(b.startHour, b.endHour) },
+    { key: "date", header: "Date", cell: (b) => formatDate(b.startsAt) },
+    { key: "time", header: "Time", cell: (b) => formatTimeRange(b.startsAt, b.endsAt) },
     { key: "total", header: "Total", cell: (b) => <span className="font-medium tabular-nums">{formatBDT(b.totalPrice)}</span> },
     { key: "status", header: "Status", cell: (b) => <StatusBadge kind="booking" status={b.status} /> },
     {

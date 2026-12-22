@@ -60,8 +60,8 @@ function ReceiptContent({ params }: { params: Promise<{ id: string }> }) {
             </div>
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Match schedule</p>
-              <p className="mt-1 font-medium">{formatDate(booking.bookingDate)}</p>
-              <p className="text-muted-foreground">{formatTimeRange(booking.startHour, booking.endHour)}</p>
+              <p className="mt-1 font-medium">{formatDate(booking.startsAt)}</p>
+              <p className="text-muted-foreground">{formatTimeRange(booking.startsAt, booking.endsAt)}</p>
             </div>
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Payment details</p>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Plus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -33,7 +34,28 @@ export function TurfForm({ initial }: { initial?: Turf }) {
   const [closeHour, setCloseHour] = useState(String(initial?.closeHour ?? 23));
   const [amenities, setAmenities] = useState<string[]>(initial?.amenities ?? ["Floodlights", "Washroom"]);
   const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? "");
+  const [images, setImages] = useState<string[]>(
+    initial?.images?.length ? initial.images : initial?.imageUrl ? [initial.imageUrl] : [],
+  );
+  const [newImageUrl, setNewImageUrl] = useState("");
   const [isActive, setIsActive] = useState(initial?.isActive ?? true);
+
+  const addImage = () => {
+    const trimmed = newImageUrl.trim();
+    if (!trimmed) return;
+    if (images.length >= 6) return toast.error("You can add up to 6 images.");
+    if (images.includes(trimmed)) return toast.info("This image is already added.");
+    const next = [...images, trimmed];
+    setImages(next);
+    if (!imageUrl) setImageUrl(trimmed);
+    setNewImageUrl("");
+  };
+
+  const removeImage = (url: string) => {
+    const next = images.filter((u) => u !== url);
+    setImages(next);
+    if (imageUrl === url) setImageUrl(next[0] ?? "");
+  };
 
   const toggleAmenity = (a: string) =>
     setAmenities((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
@@ -222,22 +244,75 @@ export function TurfForm({ initial }: { initial?: Turf }) {
         </Card>
 
         <Card className="space-y-4 p-6">
-          <h2 className="font-heading text-base font-semibold">Cover image & visibility</h2>
           <div>
-            <Label htmlFor="t-img" className="mb-1.5 block">
-              Image URL
-            </Label>
+            <h2 className="font-heading text-base font-semibold">Photos &amp; featured image</h2>
+            <p className="text-xs text-muted-foreground">
+              Add up to 6 image URLs and pick one as the featured cover shown on listing cards.
+            </p>
+          </div>
+          <div className="flex gap-2">
             <Input
               id="t-img"
               type="url"
               placeholder="https://images.unsplash.com/..."
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
+              value={newImageUrl}
+              onChange={(e) => setNewImageUrl(e.target.value)}
             />
+            <Button type="button" variant="outline" onClick={addImage}>
+              <Plus className="size-4" /> Add photo
+            </Button>
           </div>
-          <div className="aspect-[16/9] max-w-md overflow-hidden rounded-xl border bg-muted">
-            <TurfImage src={imageUrl} alt={name || "Turf preview"} className="size-full" />
-          </div>
+
+          {images.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {images.map((url) => {
+                const isFeatured = url === imageUrl;
+                return (
+                  <div
+                    key={url}
+                    className={cn(
+                      "overflow-hidden rounded-xl border bg-background",
+                      isFeatured && "border-primary ring-2 ring-primary/20",
+                    )}
+                  >
+                    <div className="relative aspect-[16/10] bg-muted">
+                      <TurfImage src={url} alt={name || "Turf photo"} className="size-full" />
+                      {isFeatured && (
+                        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
+                          <Star className="size-3 fill-current" /> Featured
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 p-2">
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant={isFeatured ? "secondary" : "outline"}
+                        disabled={isFeatured}
+                        onClick={() => setImageUrl(url)}
+                      >
+                        <Star className="size-3" /> {isFeatured ? "Featured" : "Set featured"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost"
+                        aria-label="Remove photo"
+                        onClick={() => removeImage(url)}
+                      >
+                        <Trash2 className="size-3.5 text-destructive" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
+              No photos added yet. Paste an image URL above and click Add photo.
+            </div>
+          )}
+
           <div className="flex items-center justify-between rounded-xl border bg-background p-4">
             <div>
               <p className="text-sm font-medium">Active on Pavilion</p>
