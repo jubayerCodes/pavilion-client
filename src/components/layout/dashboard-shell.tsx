@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarCheck,
   CreditCard,
@@ -15,6 +15,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,10 +29,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { roleHomePath, useAuth } from "@/components/providers/app-providers";
 import { Logo } from "@/components/shared/logo";
+import { RoleGuard } from "@/components/shared/role-guard";
 import { initials } from "@/lib/format";
 import type { Role } from "@/lib/types";
-import { currentUsers } from "@/mocks/data";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -118,8 +120,15 @@ function SidebarNav({ role }: { role: Role }) {
   );
 }
 
-export function DashboardShell({ role, children }: { role: Role; children: React.ReactNode }) {
-  const user = currentUsers[role];
+function DashboardShellInner({ role, children }: { role: Role; children: React.ReactNode }) {
+  const { user, logout } = useAuth();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success("Logged out.");
+    router.push("/login");
+  };
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -152,45 +161,54 @@ export function DashboardShell({ role, children }: { role: Role; children: React
             <span className="text-sm font-medium text-muted-foreground lg:hidden">{ROLE_LABELS[role]} dashboard</span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <button
-                    type="button"
-                    className="flex items-center gap-2.5 rounded-full p-1 pr-2.5 text-left transition-colors hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                }
-              >
-                <Avatar className="size-8">
-                  <AvatarFallback className="bg-secondary text-xs font-semibold text-primary">
-                    {initials(user.name)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="hidden text-xs sm:block">
-                  <p className="font-medium leading-tight">{user.name}</p>
-                  <p className="text-muted-foreground">{user.email}</p>
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Switch role preview</DropdownMenuLabel>
-                  <DropdownMenuItem render={<Link href="/dashboard/player" />}>Player dashboard</DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href="/dashboard/owner" />}>Owner dashboard</DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href="/dashboard/admin" />}>Admin dashboard</DropdownMenuItem>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem render={<Link href="/" />}>Back to site</DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/login" />} variant="destructive">
-                  <LogOut className="size-4" /> Log out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          {user && (
+            <div className="flex items-center gap-3">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <button
+                      type="button"
+                      className="flex items-center gap-2.5 rounded-full p-1 pr-2.5 text-left transition-colors hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  }
+                >
+                  <Avatar className="size-8">
+                    <AvatarFallback className="bg-secondary text-xs font-semibold text-primary">
+                      {initials(user.name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="hidden text-xs sm:block">
+                    <p className="font-medium leading-tight">{user.name}</p>
+                    <p className="text-muted-foreground">{user.email}</p>
+                  </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>Signed in as {ROLE_LABELS[user.role]}</DropdownMenuLabel>
+                    <DropdownMenuItem render={<Link href={roleHomePath(user.role)} />}>My dashboard</DropdownMenuItem>
+                    <DropdownMenuItem render={<Link href="/" />}>Back to site</DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={handleLogout}>
+                    <LogOut className="size-4" /> Log out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 p-4 pb-20 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
+  );
+}
+
+export function DashboardShell({ role, children }: { role: Role; children: React.ReactNode }) {
+  const allowedRoles: Role[] = role === "PLAYER" ? ["PLAYER", "OWNER", "ADMIN"] : [role];
+  return (
+    <RoleGuard allow={allowedRoles}>
+      <DashboardShellInner role={role}>{children}</DashboardShellInner>
+    </RoleGuard>
   );
 }

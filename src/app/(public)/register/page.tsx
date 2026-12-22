@@ -1,32 +1,44 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2, Trophy, UserCheck } from "lucide-react";
+import { Loader2, Trophy, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GoogleAuthButton } from "@/components/shared/google-auth-button";
 import { Logo } from "@/components/shared/logo";
+import { PasswordInput } from "@/components/shared/password-input";
+import { roleHomePath, safeRedirectPath, useAuth } from "@/components/providers/app-providers";
+import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 function RegisterContent() {
   const router = useRouter();
   const params = useSearchParams();
+  const redirectParam = params.get("redirect");
   const initialRole = params.get("role") === "OWNER" ? "OWNER" : "PLAYER";
+  const { user, loading, register, googleLogin } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"PLAYER" | "OWNER">(initialRole);
-  const [showPw, setShowPw] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace(safeRedirectPath(redirectParam, roleHomePath(user.role)));
+    }
+  }, [loading, user, redirectParam, router]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) return setFormError("Please enter your full name.");
     if (!email.includes("@")) return setFormError("Please enter a valid email address.");
@@ -35,11 +47,33 @@ function RegisterContent() {
     }
     setFormError(null);
     setSubmitting(true);
-    setTimeout(() => {
+    try {
+      const created = await register({ name: name.trim(), email: email.trim(), password, role });
+      toast.success(`Welcome to Pavilion, ${created.name}!`);
+      router.replace(safeRedirectPath(redirectParam, roleHomePath(created.role)));
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setFormError(err.errors?.[0]?.message || err.message);
+      } else {
+        setFormError("Could not create account. Please try again.");
+      }
+    } finally {
       setSubmitting(false);
-      toast.success("Account created (UI preview)");
-      router.push(role === "OWNER" ? "/dashboard/owner" : "/dashboard/player");
-    }, 500);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setFormError(null);
+    setGoogleSubmitting(true);
+    try {
+      const loggedIn = await googleLogin();
+      toast.success(`Welcome, ${loggedIn.name}!`);
+      router.replace(safeRedirectPath(redirectParam, roleHomePath(loggedIn.role)));
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Google sign-in failed.");
+    } finally {
+      setGoogleSubmitting(false);
+    }
   };
 
   return (
@@ -51,14 +85,7 @@ function RegisterContent() {
           <p className="mt-1 text-sm text-muted-foreground">Join Pavilion to book pitches or list your venue.</p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-6 h-10 w-full"
-          onClick={() => toast.info("Google sign-in will be connected in M2.")}
-        >
-          Continue with Google
-        </Button>
+        <GoogleAuthButton loading={googleSubmitting} disabled={submitting} onClick={handleGoogle} />
 
         <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
           <span className="h-px flex-1 bg-border" />
@@ -134,31 +161,19 @@ function RegisterContent() {
             <Label htmlFor="reg-password" className="mb-1.5 block">
               Password
             </Label>
-            <div className="relative">
-              <Input
-                id="reg-password"
-                type={showPw ? "text" : "password"}
-                placeholder="At least 8 characters"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="pr-10"
-                required
-              />
-              <button
-                type="button"
-                aria-label={showPw ? "Hide password" : "Show password"}
-                onClick={() => setShowPw((v) => !v)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-              >
-                {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            </div>
+            <PasswordInput
+              id="reg-password"
+              placeholder="At least 8 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
             <p className="mt-1 text-xs text-muted-foreground">
               At least 8 characters, with a letter and a number.
             </p>
           </div>
 
-          <Button type="submit" size="lg" className="h-10 w-full" disabled={submitting}>
+          <Button type="submit" size="lg" className="h-10 w-full" disabled={submitting || googleSubmitting}>
             {submitting && <Loader2 className="animate-spin" />}
             Create account
           </Button>
@@ -166,7 +181,10 @@ function RegisterContent() {
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link href="/login" className="font-medium text-primary hover:underline">
+          <Link
+            href={redirectParam ? `/login?redirect=${encodeURIComponent(redirectParam)}` : "/login"}
+            className="font-medium text-primary hover:underline"
+          >
             Log in
           </Link>
         </p>

@@ -1,61 +1,70 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GoogleAuthButton } from "@/components/shared/google-auth-button";
 import { Logo } from "@/components/shared/logo";
+import { PasswordInput } from "@/components/shared/password-input";
+import { roleHomePath, safeRedirectPath, useAuth } from "@/components/providers/app-providers";
+import { ApiError } from "@/lib/api";
 
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"
-      />
-    </svg>
-  );
-}
-
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
+  const params = useSearchParams();
+  const redirectParam = params.get("redirect");
+  const { user, loading, login, googleLogin } = useAuth();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPw, setShowPw] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace(safeRedirectPath(redirectParam, roleHomePath(user.role)));
+    }
+  }, [loading, user, redirectParam, router]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.includes("@") || password.length < 8) {
-      setFormError("Enter a valid email and a password of at least 8 characters.");
+    if (!email.includes("@") || !password) {
+      setFormError("Enter a valid email address and password.");
       return;
     }
     setFormError(null);
     setSubmitting(true);
-    setTimeout(() => {
+    try {
+      const loggedIn = await login({ email: email.trim(), password });
+      toast.success(`Welcome back, ${loggedIn.name}!`);
+      router.replace(safeRedirectPath(redirectParam, roleHomePath(loggedIn.role)));
+    } catch (err) {
+      setFormError(err instanceof ApiError ? err.message : "Could not log in. Please try again.");
+    } finally {
       setSubmitting(false);
-      toast.success("Logged in (UI preview)");
-      router.push("/dashboard/player");
-    }, 500);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setFormError(null);
+    setGoogleSubmitting(true);
+    try {
+      const loggedIn = await googleLogin();
+      toast.success(`Welcome, ${loggedIn.name}!`);
+      router.replace(safeRedirectPath(redirectParam, roleHomePath(loggedIn.role)));
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Google sign-in failed.");
+    } finally {
+      setGoogleSubmitting(false);
+    }
   };
 
   return (
@@ -67,14 +76,7 @@ export default function LoginPage() {
           <p className="mt-1 text-sm text-muted-foreground">Log in to manage your bookings or turfs.</p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-6 h-10 w-full"
-          onClick={() => toast.info("Google sign-in will be connected in M2.")}
-        >
-          <GoogleIcon /> Continue with Google
-        </Button>
+        <GoogleAuthButton loading={googleSubmitting} disabled={submitting} onClick={handleGoogle} />
 
         <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
           <span className="h-px flex-1 bg-border" />
@@ -108,29 +110,17 @@ export default function LoginPage() {
             <Label htmlFor="login-password" className="mb-1.5 block">
               Password
             </Label>
-            <div className="relative">
-              <Input
-                id="login-password"
-                type={showPw ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="pr-10"
-                required
-              />
-              <button
-                type="button"
-                aria-label={showPw ? "Hide password" : "Show password"}
-                onClick={() => setShowPw((v) => !v)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-              >
-                {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            </div>
+            <PasswordInput
+              id="login-password"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
           </div>
 
-          <Button type="submit" size="lg" className="h-10 w-full" disabled={submitting}>
+          <Button type="submit" size="lg" className="h-10 w-full" disabled={submitting || googleSubmitting}>
             {submitting && <Loader2 className="animate-spin" />}
             Log in
           </Button>
@@ -138,11 +128,22 @@ export default function LoginPage() {
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           New to Pavilion?{" "}
-          <Link href="/register" className="font-medium text-primary hover:underline">
+          <Link
+            href={redirectParam ? `/register?redirect=${encodeURIComponent(redirectParam)}` : "/register"}
+            className="font-medium text-primary hover:underline"
+          >
             Create an account
           </Link>
         </p>
       </Card>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginContent />
+    </Suspense>
   );
 }

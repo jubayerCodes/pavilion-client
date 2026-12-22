@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -8,17 +9,35 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/components/providers/app-providers";
 import { PageHeader } from "@/components/shared/page-header";
+import { ApiError, apiFetch } from "@/lib/api";
 import { initials } from "@/lib/format";
 import type { User } from "@/lib/types";
 
-export function ProfileForm({ user }: { user: User }) {
-  const [name, setName] = useState(user.name);
-  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? "");
+export function ProfileForm({ user: fallbackUser }: { user: User }) {
+  const { user: authUser, refreshUser } = useAuth();
+  const activeUser = authUser ?? fallbackUser;
 
-  const handleSave = (e: React.FormEvent) => {
+  const [name, setName] = useState(activeUser.name);
+  const [avatarUrl, setAvatarUrl] = useState(activeUser.avatarUrl ?? "");
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Profile updated (UI preview)");
+    setSaving(true);
+    try {
+      await apiFetch("/api/auth/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ name: name.trim(), avatarUrl: avatarUrl.trim() }),
+      });
+      await refreshUser();
+      toast.success("Profile updated.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not update profile.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -28,14 +47,14 @@ export function ProfileForm({ user }: { user: User }) {
         <div className="flex items-center gap-4 border-b pb-5">
           <Avatar className="size-14">
             <AvatarFallback className="bg-secondary text-base font-semibold text-primary">
-              {initials(name || user.name)}
+              {initials(name || activeUser.name)}
             </AvatarFallback>
           </Avatar>
           <div>
-            <p className="font-heading text-lg font-semibold">{name || user.name}</p>
-            <p className="text-sm text-muted-foreground">{user.email}</p>
+            <p className="font-heading text-lg font-semibold">{name || activeUser.name}</p>
+            <p className="text-sm text-muted-foreground">{activeUser.email}</p>
             <Badge variant="secondary" className="mt-1 rounded-full text-xs">
-              {user.role}
+              {activeUser.role}
             </Badge>
           </div>
         </div>
@@ -51,7 +70,7 @@ export function ProfileForm({ user }: { user: User }) {
             <Label htmlFor="prof-email" className="mb-1.5 block">
               Email
             </Label>
-            <Input id="prof-email" value={user.email} disabled />
+            <Input id="prof-email" value={activeUser.email} disabled />
             <p className="mt-1 text-xs text-muted-foreground">Email cannot be changed.</p>
           </div>
           <div>
@@ -67,7 +86,10 @@ export function ProfileForm({ user }: { user: User }) {
             />
           </div>
           <div className="flex justify-end pt-2">
-            <Button type="submit">Save changes</Button>
+            <Button type="submit" disabled={saving}>
+              {saving && <Loader2 className="animate-spin" />}
+              Save changes
+            </Button>
           </div>
         </form>
       </Card>

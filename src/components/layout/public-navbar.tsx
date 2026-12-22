@@ -2,8 +2,10 @@
 
 import { Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ChevronDown, LayoutDashboard, Menu } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { LayoutDashboard, LogOut, Menu } from "lucide-react";
+import { toast } from "sonner";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,7 +17,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { roleHomePath, useAuth } from "@/components/providers/app-providers";
 import { Logo } from "@/components/shared/logo";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -25,6 +30,14 @@ const LINKS = [
 
 function PublicNavbarInner() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, loading, logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success("Logged out.");
+    router.push("/");
+  };
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-4 sm:px-6 lg:px-8">
@@ -50,36 +63,56 @@ function PublicNavbarInner() {
         </div>
 
         <div className="hidden items-center gap-2 md:flex">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button variant="ghost" size="sm" className="text-foreground/80 hover:bg-black/5" />}
-            >
-              <LayoutDashboard className="size-4" /> Dashboards <ChevronDown className="size-3.5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Preview role views</DropdownMenuLabel>
+          {loading ? (
+            <Skeleton className="h-9 w-28 rounded-lg" />
+          ) : user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 rounded-full p-1 pr-2.5 transition-colors hover:bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                }
+              >
+                <Avatar className="size-8">
+                  <AvatarFallback className="bg-secondary text-xs font-semibold text-primary">
+                    {initials(user.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-sm font-semibold text-foreground">{user.name}</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem render={<Link href={roleHomePath(user.role)} />}>
+                    <LayoutDashboard className="size-4" /> Dashboard
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem render={<Link href="/dashboard/player" />}>Player dashboard</DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/dashboard/owner" />}>Owner dashboard</DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/dashboard/admin" />}>Admin dashboard</DropdownMenuItem>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <Link
-            href="/login"
-            className={buttonVariants({
-              variant: "outline",
-              size: "sm",
-              className: "border-black/10 bg-white/70 hover:bg-white",
-            })}
-          >
-            Log in
-          </Link>
-          <Link href="/register" className={buttonVariants({ variant: "default", size: "sm" })}>
-            Sign up
-          </Link>
+                <DropdownMenuItem variant="destructive" onClick={handleLogout}>
+                  <LogOut className="size-4" /> Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "border-black/10 bg-white/70 hover:bg-white",
+                })}
+              >
+                Log in
+              </Link>
+              <Link href="/register" className={buttonVariants({ variant: "default", size: "sm" })}>
+                Sign up
+              </Link>
+            </>
+          )}
         </div>
 
         <div className="md:hidden">
@@ -103,25 +136,26 @@ function PublicNavbarInner() {
                     {l.label}
                   </Link>
                 ))}
-                <div className="my-2 border-t pt-3">
-                  <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">Dashboards</p>
-                  <Link href="/dashboard/player" className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">
-                    Player dashboard
-                  </Link>
-                  <Link href="/dashboard/owner" className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">
-                    Owner dashboard
-                  </Link>
-                  <Link href="/dashboard/admin" className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">
-                    Admin dashboard
-                  </Link>
-                </div>
                 <div className="mt-2 flex flex-col gap-2 border-t pt-4">
-                  <Link href="/login" className={buttonVariants({ variant: "outline" })}>
-                    Log in
-                  </Link>
-                  <Link href="/register" className={buttonVariants({ variant: "default" })}>
-                    Sign up
-                  </Link>
+                  {user ? (
+                    <>
+                      <Link href={roleHomePath(user.role)} className={buttonVariants()}>
+                        Dashboard
+                      </Link>
+                      <Button variant="outline" onClick={handleLogout}>
+                        Log out
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Link href="/login" className={buttonVariants({ variant: "outline" })}>
+                        Log in
+                      </Link>
+                      <Link href="/register" className={buttonVariants({ variant: "default" })}>
+                        Sign up
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
             </SheetContent>
