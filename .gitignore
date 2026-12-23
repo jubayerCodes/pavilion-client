@@ -57,3 +57,6 @@ next-env.d.ts
 
 # Misc
 *.local
+
+# Graphify local knowledge graph outputs
+graphify-out/

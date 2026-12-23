@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { TurfCardSkeleton } from "@/components/shared/turf-card";
+import { TurfCardSkeleton } from "@/features/turfs/components/turf-card";
 
 export default function TurfsLoading() {
   return (
