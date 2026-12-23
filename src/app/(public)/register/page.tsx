@@ -77,7 +77,6 @@ function RegisterContent() {
     setGoogleSubmitting(true);
     try {
       const loggedIn = await googleLogin();
-      if (!loggedIn) return; // Redirecting to Google after popup blocker fallback
       resetForm();
       toast.success(`Welcome, ${loggedIn.name}!`);
       router.replace(safeRedirectPath(redirectParam, roleHomePath(loggedIn.role)));

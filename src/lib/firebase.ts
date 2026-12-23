@@ -1,22 +1,7 @@
 "use client";
 
 import { getApps, initializeApp, type FirebaseApp } from "firebase/app";
-import {
-  getAuth,
-  getRedirectResult,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInWithRedirect,
-} from "firebase/auth";
-
-function hasFirebaseConfig(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
-      process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN &&
-      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID &&
-      process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  );
-}
+import { getAuth, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 
 function getFirebaseApp(): FirebaseApp {
   const existing = getApps()[0];
@@ -34,37 +19,23 @@ function getFirebaseApp(): FirebaseApp {
   return initializeApp({ apiKey, authDomain, projectId, appId });
 }
 
-function createGoogleProvider(): GoogleAuthProvider {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  return provider;
-}
-
-/**
- * Opens the Firebase Google popup and returns the ID token for POST /api/auth/google.
- * Falls back to signInWithRedirect when the browser blocks popups (returns null while redirecting).
- */
-export async function signInWithGooglePopup(): Promise<string | null> {
+/** Opens the Firebase Google popup and returns the verified Firebase ID token for POST /api/auth/google. */
+export async function signInWithGooglePopup(): Promise<string> {
   const app = getFirebaseApp();
   const auth = getAuth(app);
-  const provider = createGoogleProvider();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
   try {
     const result = await signInWithPopup(auth, provider);
     return result.user.getIdToken();
   } catch (err) {
     const code = (err as { code?: string } | null)?.code;
     if (code === "auth/popup-blocked") {
-      await signInWithRedirect(auth, provider);
-      return null;
+      throw new Error("Pop-up was blocked by your browser. Please allow pop-ups for this site and try again.");
+    }
+    if (code === "auth/popup-closed-by-user") {
+      throw new Error("Google sign-in was cancelled. Please try again.");
     }
     throw err;
   }
-}
-
-/** Completes a Google signInWithRedirect flow on return and returns the Firebase ID token, if any. */
-export async function consumeGoogleRedirectToken(): Promise<string | null> {
-  if (!hasFirebaseConfig()) return null;
-  const auth = getAuth(getFirebaseApp());
-  const result = await getRedirectResult(auth);
-  return result ? result.user.getIdToken() : null;
 }

@@ -1,10 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { ApiError, apiFetch } from "@/lib/api";
-import { consumeGoogleRedirectToken, signInWithGooglePopup } from "@/lib/firebase";
+import { signInWithGooglePopup } from "@/lib/firebase";
 import type { Role, User } from "@/lib/types";
 
 export function roleHomePath(role: Role): string {
@@ -25,7 +24,7 @@ interface AuthContextValue {
   loading: boolean;
   login: (input: { email: string; password: string }) => Promise<User>;
   register: (input: { name: string; email: string; password: string; role: "PLAYER" | "OWNER" }) => Promise<User>;
-  googleLogin: () => Promise<User | null>;
+  googleLogin: () => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -36,31 +35,6 @@ const AUTH_QUERY_KEY = ["auth", "me"] as const;
 
 function AuthProviderInner({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
-  const redirectChecked = useRef(false);
-
-  const exchangeGoogleToken = useCallback(
-    async (idToken: string) => {
-      const res = await apiFetch<{ user: User }>("/api/auth/google", {
-        method: "POST",
-        body: JSON.stringify({ idToken }),
-      });
-      queryClient.setQueryData(AUTH_QUERY_KEY, res.data.user);
-      return res.data.user;
-    },
-    [queryClient],
-  );
-
-  // Finish a Google signInWithRedirect fallback flow when the browser returns from Google.
-  useEffect(() => {
-    if (redirectChecked.current) return;
-    redirectChecked.current = true;
-    consumeGoogleRedirectToken()
-      .then((idToken) => (idToken ? exchangeGoogleToken(idToken) : null))
-      .catch((err) => {
-        console.error("Google redirect sign-in failed:", err);
-        toast.error(err instanceof Error ? err.message : "Google sign-in failed after redirect.");
-      });
-  }, [exchangeGoogleToken]);
 
   const { data: user = null, isLoading } = useQuery<User | null>({
     queryKey: AUTH_QUERY_KEY,
@@ -105,9 +79,13 @@ function AuthProviderInner({ children }: { children: React.ReactNode }) {
 
   const googleLogin = useCallback(async () => {
     const idToken = await signInWithGooglePopup();
-    if (!idToken) return null; // Redirecting to Google due to popup blocker
-    return exchangeGoogleToken(idToken);
-  }, [exchangeGoogleToken]);
+    const res = await apiFetch<{ user: User }>("/api/auth/google", {
+      method: "POST",
+      body: JSON.stringify({ idToken }),
+    });
+    queryClient.setQueryData(AUTH_QUERY_KEY, res.data.user);
+    return res.data.user;
+  }, [queryClient]);
 
   const logout = useCallback(async () => {
     await apiFetch("/api/auth/logout", { method: "POST" }).catch(() => null);
