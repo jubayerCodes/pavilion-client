@@ -1,29 +1,44 @@
 "use client";
 
 import { Suspense } from "react";
-import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarCheck, CalendarClock, CheckCircle2, CreditCard, MapPin, Wallet } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { StatCard, StatGrid } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
+import { useAuth } from "@/features/auth/auth-provider";
+import { fetchPlayerStats } from "@/features/stats/api";
 import { TurfImage } from "@/features/turfs/components/turf-card";
 import { formatBDT, formatDate, formatTimeRange } from "@/lib/format";
-import type { Booking } from "@/lib/types";
-import { bookings, stats } from "@/mocks/data";
+import type { Booking, ViewState } from "@/lib/types";
 
 function PlayerOverviewContent() {
-  const router = useRouter();
-  const state = usePreviewState();
-  const myBookings = bookings.slice(0, 5);
-  const nextBooking = myBookings.find((b) => b.status === "APPROVED" || b.status === "PAID");
+  const { user } = useAuth();
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["stats", "player"],
+    queryFn: fetchPlayerStats,
+  });
+
+  const summary = data?.summary;
+  const nextBooking = data?.nextBooking ?? null;
+  const recentBookings = data?.recentBookings ?? [];
+
+  const tableState: ViewState = isLoading
+    ? "loading"
+    : isError
+      ? "error"
+      : recentBookings.length === 0
+        ? "empty"
+        : "ready";
+
+  const firstName = user?.name?.split(" ")[0] ?? "Player";
 
   const columns: Column<Booking>[] = [
     {
@@ -55,7 +70,7 @@ function PlayerOverviewContent() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Welcome back, Tanvir"
+        title={`Welcome back, ${firstName}`}
         description="Here's a summary of your upcoming matches and payments."
         actions={
           <Link href="/turfs" className={buttonVariants()}>
@@ -65,21 +80,20 @@ function PlayerOverviewContent() {
       />
 
       <StatGrid>
-        <StatCard label="Total bookings" value={stats.player.total} icon={CalendarCheck} loading={state === "loading"} />
-        <StatCard label="Upcoming" value={stats.player.upcoming} icon={CalendarClock} loading={state === "loading"} />
-        <StatCard label="Completed" value={stats.player.completed} icon={CheckCircle2} loading={state === "loading"} />
-        <StatCard label="Total spent" value={formatBDT(stats.player.spent)} icon={Wallet} loading={state === "loading"} />
+        <StatCard label="Total bookings" value={summary?.total ?? 0} icon={CalendarCheck} loading={isLoading} />
+        <StatCard label="Upcoming" value={summary?.upcoming ?? 0} icon={CalendarClock} loading={isLoading} />
+        <StatCard label="Completed" value={summary?.completed ?? 0} icon={CheckCircle2} loading={isLoading} />
+        <StatCard label="Total spent" value={formatBDT(summary?.spent ?? 0)} icon={Wallet} loading={isLoading} />
       </StatGrid>
 
-      {/* Next booking highlight */}
-      {state === "loading" && (
+      {isLoading && (
         <Card className="p-5">
           <Skeleton className="h-5 w-32" />
           <Skeleton className="mt-3 h-20 w-full rounded-xl" />
         </Card>
       )}
-      {state === "error" && <ErrorState message="Could not load your upcoming match." onRetry={() => router.refresh()} />}
-      {state === "ready" && nextBooking && (
+      {isError && <ErrorState message="Could not load your upcoming match." onRetry={() => void refetch()} />}
+      {!isLoading && !isError && nextBooking && (
         <Card className="flex flex-col justify-between gap-4 border-emerald-200 bg-secondary/50 p-5 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
             <div className="size-16 shrink-0 overflow-hidden rounded-xl border bg-muted">
@@ -106,7 +120,6 @@ function PlayerOverviewContent() {
         </Card>
       )}
 
-      {/* Recent bookings */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-heading text-lg font-semibold">Recent bookings</h2>
@@ -116,10 +129,10 @@ function PlayerOverviewContent() {
         </div>
         <DataTable
           columns={columns}
-          data={myBookings}
+          data={recentBookings}
           rowKey={(b) => b.id}
-          state={state}
-          onRetry={() => router.refresh()}
+          state={tableState}
+          onRetry={() => void refetch()}
           emptyState={
             <EmptyState
               icon={CreditCard}

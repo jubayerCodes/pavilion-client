@@ -1,9 +1,8 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CalendarCheck, Check, Inbox, Plus, Trophy, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -12,18 +11,47 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ChartCard, RevenueAreaChart } from "@/components/shared/chart-card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PageHeader } from "@/components/shared/page-header";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { StatCard, StatGrid } from "@/components/shared/stat-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
+import { updateBookingStatus } from "@/features/bookings/api";
+import { fetchOwnerStats } from "@/features/stats/api";
+import { ApiError } from "@/lib/api";
 import { formatBDT, formatDate, formatTimeRange } from "@/lib/format";
-import type { Booking } from "@/lib/types";
-import { bookings, revenueSeries, stats } from "@/mocks/data";
+import type { Booking, ViewState } from "@/lib/types";
 
 function OwnerOverviewContent() {
-  const router = useRouter();
-  const state = usePreviewState();
+  const queryClient = useQueryClient();
   const [declineTarget, setDeclineTarget] = useState<Booking | null>(null);
-  const pending = bookings.filter((b) => b.status === "PAID").slice(0, 5);
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["stats", "owner"],
+    queryFn: fetchOwnerStats,
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "APPROVED" | "CANCELLED" }) => updateBookingStatus(id, status),
+    onSuccess: (_booking, vars) => {
+      toast.success(
+        vars.status === "APPROVED"
+          ? "Booking approved! The player's slot is confirmed."
+          : "Booking declined and automated refund triggered.",
+      );
+      queryClient.invalidateQueries({ queryKey: ["stats", "owner"] });
+      queryClient.invalidateQueries({ queryKey: ["bookings", "owner"] });
+      setDeclineTarget(null);
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : "Could not update booking status.");
+    },
+  });
+
+  const summary = data?.summary;
+  const revenueSeries = data?.revenueSeries ?? [];
+  const pending = data?.pendingRequests ?? [];
+
+  const hasChartRevenue = revenueSeries.some((p) => p.revenue > 0);
+  const chartState: ViewState = isLoading ? "loading" : isError ? "error" : hasChartRevenue ? "ready" : "empty";
 
   return (
     <div className="space-y-6">
@@ -38,10 +66,10 @@ function OwnerOverviewContent() {
       />
 
       <StatGrid>
-        <StatCard label="My turfs" value={stats.owner.turfs} icon={Trophy} loading={state === "loading"} />
-        <StatCard label="Pending approvals" value={stats.owner.pending} icon={Inbox} loading={state === "loading"} />
-        <StatCard label="Bookings this month" value={stats.owner.monthBookings} icon={CalendarCheck} loading={state === "loading"} />
-        <StatCard label="Revenue this month" value={formatBDT(stats.owner.monthRevenue)} icon={Wallet} loading={state === "loading"} />
+        <StatCard label="My turfs" value={summary?.turfs ?? 0} icon={Trophy} loading={isLoading} />
+        <StatCard label="Pending approvals" value={summary?.pendingApprovals ?? 0} icon={Inbox} loading={isLoading} />
+        <StatCard label="Bookings this month" value={summary?.monthBookings ?? 0} icon={CalendarCheck} loading={isLoading} />
+        <StatCard label="Revenue this month" value={formatBDT(summary?.monthRevenue ?? 0)} icon={Wallet} loading={isLoading} />
       </StatGrid>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
@@ -49,8 +77,8 @@ function OwnerOverviewContent() {
           <ChartCard
             title="Revenue, last 14 days"
             description="Verified SSLCommerz bookings across your arenas"
-            state={state}
-            onRetry={() => router.refresh()}
+            state={chartState}
+            onRetry={() => void refetch()}
           >
             <RevenueAreaChart data={revenueSeries} />
           </ChartCard>
@@ -64,15 +92,15 @@ function OwnerOverviewContent() {
             </Link>
           </div>
 
-          {state === "loading" && (
+          {isLoading && (
             <div className="space-y-3" aria-busy="true">
               {Array.from({ length: 3 }).map((_, i) => (
                 <Skeleton key={i} className="h-20 w-full rounded-xl" />
               ))}
             </div>
           )}
-          {state === "error" && <ErrorState message="Could not load pending requests." onRetry={() => router.refresh()} className="py-8" />}
-          {state === "empty" && (
+          {isError && <ErrorState message="Could not load pending requests." onRetry={() => void refetch()} className="py-8" />}
+          {!isLoading && !isError && pending.length === 0 && (
             <EmptyState
               icon={Inbox}
               title="No requests right now"
@@ -80,7 +108,7 @@ function OwnerOverviewContent() {
               className="py-8"
             />
           )}
-          {state === "ready" && (
+          {!isLoading && !isError && pending.length > 0 && (
             <ul className="space-y-3">
               {pending.map((b) => (
                 <li key={b.id} className="rounded-xl border bg-background p-3.5">
@@ -100,11 +128,18 @@ function OwnerOverviewContent() {
                     <Button
                       size="xs"
                       className="flex-1"
-                      onClick={() => toast.success(`Approved ${b.playerName}'s booking (UI preview)`)}
+                      disabled={statusMutation.isPending}
+                      onClick={() => statusMutation.mutate({ id: b.id, status: "APPROVED" })}
                     >
                       <Check className="size-3.5" /> Approve
                     </Button>
-                    <Button size="xs" variant="destructive" className="flex-1" onClick={() => setDeclineTarget(b)}>
+                    <Button
+                      size="xs"
+                      variant="destructive"
+                      className="flex-1"
+                      disabled={statusMutation.isPending}
+                      onClick={() => setDeclineTarget(b)}
+                    >
                       <X className="size-3.5" /> Decline
                     </Button>
                   </div>
@@ -117,14 +152,15 @@ function OwnerOverviewContent() {
 
       <ConfirmDialog
         open={!!declineTarget}
-        onOpenChange={(o) => !o && setDeclineTarget(null)}
+        onOpenChange={(o) => !o && !statusMutation.isPending && setDeclineTarget(null)}
         title="Decline this booking?"
-        description="Decline this booking? The player will be refunded automatically."
-        confirmLabel="Decline & refund"
+        description="Decline this booking? The player will be refunded automatically via SSLCommerz."
+        confirmLabel={statusMutation.isPending ? "Declining..." : "Decline & refund"}
         destructive
         onConfirm={() => {
-          toast.success("Booking declined and refund triggered (UI preview)");
-          setDeclineTarget(null);
+          if (declineTarget) {
+            statusMutation.mutate({ id: declineTarget.id, status: "CANCELLED" });
+          }
         }}
       />
     </div>
