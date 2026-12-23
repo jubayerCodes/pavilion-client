@@ -1,9 +1,11 @@
 "use client";
 
-import { Suspense, use } from "react";
+import { Suspense, use, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, FileText, Printer, ShieldCheck } from "lucide-react";
+import { toPng } from "html-to-image";
+import { ArrowLeft, Download, FileText, Loader2, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/shared/states";
@@ -13,10 +15,34 @@ import { EntryPassCard } from "@/features/bookings/components/entry-pass-card";
 
 function EntryPassContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const passRef = useRef<HTMLDivElement>(null);
+  const [downloading, setDownloading] = useState(false);
+
   const { data: pass, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["bookings", "pass", id],
     queryFn: () => fetchBookingPass(id),
   });
+
+  const handleDownloadPng = async () => {
+    if (!passRef.current || !pass) return;
+    setDownloading(true);
+    try {
+      const dataUrl = await toPng(passRef.current, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: "#fafaf9",
+      });
+      const link = document.createElement("a");
+      link.download = `Pavilion-Pass-${pass.gateCode}.png`;
+      link.href = dataUrl;
+      link.click();
+      toast.success("Entry pass saved as PNG!");
+    } catch {
+      toast.error("Could not generate pass image. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -43,9 +69,9 @@ function EntryPassContent({ params }: { params: Promise<{ id: string }> }) {
   }
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 print:bg-white print:p-0">
+    <div className="min-h-screen bg-background px-4 py-8">
       <div className="mx-auto max-w-4xl">
-        <div className="print-hidden mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/dashboard/player/bookings"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary"
@@ -59,13 +85,17 @@ function EntryPassContent({ params }: { params: Promise<{ id: string }> }) {
             <Link href={`/bookings/${pass.bookingId}/receipt`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               <FileText className="size-4" /> Receipt
             </Link>
-            <Button size="sm" onClick={() => window.print()}>
-              <Printer className="size-4" /> Print / Save Pass
+            <Button size="sm" disabled={downloading} onClick={handleDownloadPng}>
+              {downloading ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+              {downloading ? "Saving PNG..." : "Download Pass (PNG)"}
             </Button>
           </div>
         </div>
 
-        <EntryPassCard pass={pass} />
+        {/* Padded wrapper so rounded corners and colors export cleanly into the PNG image */}
+        <div ref={passRef} className="rounded-3xl bg-background p-3 sm:p-4">
+          <EntryPassCard pass={pass} />
+        </div>
       </div>
     </div>
   );
