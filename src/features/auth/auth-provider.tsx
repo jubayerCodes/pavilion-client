@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { consumeGoogleRedirectToken, signInWithGooglePopup } from "@/lib/firebase";
 import type { Role, User } from "@/lib/types";
@@ -55,7 +56,10 @@ function AuthProviderInner({ children }: { children: React.ReactNode }) {
     redirectChecked.current = true;
     consumeGoogleRedirectToken()
       .then((idToken) => (idToken ? exchangeGoogleToken(idToken) : null))
-      .catch(() => null);
+      .catch((err) => {
+        console.error("Google redirect sign-in failed:", err);
+        toast.error(err instanceof Error ? err.message : "Google sign-in failed after redirect.");
+      });
   }, [exchangeGoogleToken]);
 
   const { data: user = null, isLoading } = useQuery<User | null>({
