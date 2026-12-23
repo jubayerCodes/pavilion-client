@@ -2,8 +2,8 @@
 
 Pavilion is a full-stack multi-sport turf and arena booking platform built for Bangladesh. Players discover verified football, cricket, futsal, badminton, and tennis venues, pick **1 to 3 consecutive hours** from a live schedule, and pay securely online via **SSLCommerz**. Turf owners manage listings, approve bookings, and track earnings; admins oversee users, venues, bookings, and platform-wide payments.
 
-- **Live Frontend (Vercel):** `https://pavilion-client.vercel.app` *(update with your live Vercel URL after deploy)*
-- **Live Backend API (Render):** `https://pavilion-server.onrender.com` *(update with your live Render URL after deploy)*
+- **Live Frontend (Vercel):** https://pavilion-client.vercel.app
+- **Live Backend API (Render):** https://pavilion-server-94tr.onrender.com
 - **Backend Repository:** https://github.com/jubayerCodes/pavilion-server
 
 > **Note on Render free tier:** The backend may take ~30–50 seconds to wake up on the very first request after idle periods.
@@ -47,7 +47,7 @@ All seeded demo accounts use the password **`Pavilion123!`**:
 - **Online Checkout & Verification:** Redirects to SSLCommerz sandbox; `/payment/result` polls server-verified payment status (never trusting client query params).
 - **Reload-Safe Private Routes:** `RoleGuard` waits for `/api/auth/me` with a skeleton loader (never flashing "logged out") and preserves `?redirect=` back to the intended page after login.
 - **Printable / Downloadable Receipts:** Zero-dependency print-styled receipt page (`/bookings/[id]/receipt`) ready for "Save as PDF".
-- **Verifiable Arena Entry Pass (Bonus):** Once payment is cleared, players unlock a colorful, sport-themed boarding pass (`/bookings/[id]/pass`) with a printable layout, gate code (`PAV-XXXX-XXXX`), and HMAC-SHA256 signed QR code. Gate staff scan it to open `/verify-pass/[bookingId]` and confirm live authenticity (rejecting tampered, unpaid, or cancelled passes).
+- **Verifiable Arena Entry Pass (Bonus):** Once payment is cleared, players unlock a colorful, sport-themed boarding pass (`/bookings/[id]/pass`) downloadable as a high-resolution PNG (`html-to-image`), complete with a gate code (`PAV-XXXX-XXXX`) and HMAC-SHA256 signed QR code. Gate staff scan it to open `/verify-pass/[bookingId]` and confirm live authenticity (rejecting tampered, unpaid, or cancelled passes).
 - **Responsive Light-Mode UI:** Built mobile-first (`360px → 1440px`) with loading skeletons, empty states, and error states with retry on every data view.
 
 ---
@@ -92,7 +92,9 @@ src/
 │   ├── (auth)/              # /login, /register
 │   ├── checkout/[bookingId] # 10-min hold countdown & SSLCommerz launch
 │   ├── payment/result/      # Server-verified payment outcome
+│   ├── bookings/[id]/pass/  # Colorful PNG Arena Entry Pass + QR code
 │   ├── bookings/[id]/receipt/
+│   ├── verify-pass/[bookingId]/ # Public gate-door QR verifier
 │   └── dashboard/           # /player/*, /owner/*, /admin/*
 ├── features/                # Modular domain APIs & components
 │   ├── auth/
