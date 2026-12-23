@@ -28,8 +28,7 @@ interface DataTableProps<T> {
 }
 
 /**
- * Table that handles loading, empty and error states itself.
- * At md and up it is a normal table, below md every row becomes a stacked card.
+ * Horizontally scrollable table that handles loading, empty and error states itself.
  */
 export function DataTable<T>({
   columns,
@@ -46,37 +45,28 @@ export function DataTable<T>({
   if (state === "loading") {
     return (
       <Card className="overflow-hidden p-0" aria-busy="true" aria-label="Loading">
-        <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {columns.map((c) => (
+                <TableHead key={c.key} className="whitespace-nowrap">
+                  {c.header}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: skeletonRows }).map((_, i) => (
+              <TableRow key={i}>
                 {columns.map((c) => (
-                  <TableHead key={c.key}>{c.header}</TableHead>
+                  <TableCell key={c.key} className="whitespace-nowrap">
+                    <Skeleton className="h-5 w-24" />
+                  </TableCell>
                 ))}
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {Array.from({ length: skeletonRows }).map((_, i) => (
-                <TableRow key={i}>
-                  {columns.map((c) => (
-                    <TableCell key={c.key}>
-                      <Skeleton className="h-5 w-full max-w-[140px]" />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        <div className="divide-y md:hidden">
-          {Array.from({ length: Math.min(skeletonRows, 4) }).map((_, i) => (
-            <div key={i} className="space-y-3 p-4">
-              <Skeleton className="h-5 w-2/3" />
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-4 w-1/3" />
-            </div>
-          ))}
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       </Card>
     );
   }
@@ -87,44 +77,28 @@ export function DataTable<T>({
 
   return (
     <Card className="overflow-hidden p-0">
-      <div className="hidden md:block">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50 hover:bg-muted/50">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-muted/50 hover:bg-muted/50">
+            {columns.map((c) => (
+              <TableHead key={c.key} className={cn("whitespace-nowrap", c.className)}>
+                {c.header}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.map((row) => (
+            <TableRow key={rowKey(row)}>
               {columns.map((c) => (
-                <TableHead key={c.key} className={c.className}>
-                  {c.header}
-                </TableHead>
+                <TableCell key={c.key} className={cn("whitespace-nowrap", c.className)}>
+                  {c.cell(row)}
+                </TableCell>
               ))}
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.map((row) => (
-              <TableRow key={rowKey(row)}>
-                {columns.map((c) => (
-                  <TableCell key={c.key} className={c.className}>
-                    {c.cell(row)}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-      <ul className="divide-y md:hidden">
-        {data.map((row) => (
-          <li key={rowKey(row)} className="space-y-2 p-4">
-            {columns
-              .filter((c) => !c.hideOnMobile)
-              .map((c, i) => (
-                <div key={c.key} className={cn("flex items-start justify-between gap-3 text-sm", i === 0 && "font-medium")}>
-                  {i > 0 && <span className="shrink-0 text-muted-foreground">{c.header}</span>}
-                  <div className={cn("min-w-0", i > 0 && "text-right")}>{c.cell(row)}</div>
-                </div>
-              ))}
-          </li>
-        ))}
-      </ul>
+          ))}
+        </TableBody>
+      </Table>
     </Card>
   );
 }

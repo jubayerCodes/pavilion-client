@@ -75,7 +75,8 @@ function PublicNavbarInner() {
                     render={
                       <button
                         type="button"
-                        className="flex cursor-pointer items-center gap-2 rounded-full p-1 pr-2.5 transition-colors hover:bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-label="Account menu"
+                        className="cursor-pointer rounded-full p-0.5 transition-colors hover:bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       />
                     }
                   >
@@ -85,11 +86,13 @@ function PublicNavbarInner() {
                         {initials(user.name)}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-semibold text-foreground">{user.name}</span>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuGroup>
-                      <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+                      <DropdownMenuLabel className="font-normal">
+                        <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                      </DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem render={<Link href={roleHomePath(user.role)} />}>
                         <LayoutDashboard className="size-4" /> Dashboard

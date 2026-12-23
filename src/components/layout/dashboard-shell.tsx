@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -79,7 +79,7 @@ function getDashboardSwitcher(userRole: Role | undefined, currentRole: Role) {
     : { href: "/dashboard/player", label: "Player dashboard" };
 }
 
-function SidebarNav({ role }: { role: Role }) {
+function SidebarNav({ role, onNavigate }: { role: Role; onNavigate?: () => void }) {
   const pathname = usePathname();
   const { user } = useAuth();
   const items = MENUS[role];
@@ -87,8 +87,8 @@ function SidebarNav({ role }: { role: Role }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b px-5 py-4">
-        <Link href="/">
+      <div className="flex items-center justify-between border-b px-5 py-4 pr-12 lg:pr-5">
+        <Link href="/" onClick={onNavigate}>
           <Logo />
         </Link>
         <Badge variant="secondary" className="rounded-full text-xs">
@@ -104,6 +104,7 @@ function SidebarNav({ role }: { role: Role }) {
             <Link
               key={item.href}
               href={item.href}
+              onClick={onNavigate}
               className={cn(
                 "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                 active
@@ -122,6 +123,7 @@ function SidebarNav({ role }: { role: Role }) {
         {switcher && (
           <Link
             href={switcher.href}
+            onClick={onNavigate}
             className="flex items-center justify-center rounded-lg border border-primary/20 bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80"
           >
             {switcher.label}
@@ -129,6 +131,7 @@ function SidebarNav({ role }: { role: Role }) {
         )}
         <Link
           href="/turfs"
+          onClick={onNavigate}
           className="flex items-center justify-center rounded-lg border px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           Browse public turfs
@@ -141,6 +144,7 @@ function SidebarNav({ role }: { role: Role }) {
 function DashboardShellInner({ role, children }: { role: Role; children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
   const switcher = getDashboardSwitcher(user?.role, role);
 
   const handleLogout = async () => {
@@ -163,7 +167,7 @@ function DashboardShellInner({ role, children }: { role: Role; children: React.R
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="lg:hidden">
-              <Sheet>
+              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Open navigation" />}>
                   <Menu className="size-5" />
                 </SheetTrigger>
@@ -172,7 +176,7 @@ function DashboardShellInner({ role, children }: { role: Role; children: React.R
                     <SheetTitle>Navigation</SheetTitle>
                   </SheetHeader>
                   <Suspense fallback={null}>
-                    <SidebarNav role={role} />
+                    <SidebarNav role={role} onNavigate={() => setMobileOpen(false)} />
                   </Suspense>
                 </SheetContent>
               </Sheet>
