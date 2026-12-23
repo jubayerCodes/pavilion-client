@@ -3,8 +3,8 @@
 import { Suspense, use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CalendarDays, Clock, Lightbulb, MapPin, ShieldAlert } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, CalendarDays, Clock, Lightbulb, Loader2, MapPin, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -14,20 +14,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuth } from "@/components/providers/app-providers";
-import { BookingSummary } from "@/components/shared/booking-summary";
+import { useAuth } from "@/features/auth/auth-provider";
+import { createBooking } from "@/features/bookings/api";
+import { BookingSummary } from "@/features/bookings/components/booking-summary";
+import { ApiError } from "@/lib/api";
 import { PavilionLoader } from "@/components/shared/page-loader";
-import { SlotGrid, SlotGridSkeleton, type SlotSelection } from "@/components/shared/slot-grid";
+import { SlotGrid, SlotGridSkeleton, type SlotSelection } from "@/features/turfs/components/slot-grid";
 import { ErrorState } from "@/components/shared/states";
-import { AMENITY_ICONS, TurfImage } from "@/components/shared/turf-card";
+import { AMENITY_ICONS, TurfImage } from "@/features/turfs/components/turf-card";
 import { formatBDT, formatHour, formatTimeRange } from "@/lib/format";
-import { fetchTurfById, fetchTurfSlots } from "@/lib/turfs-api";
+import { fetchTurfById, fetchTurfSlots } from "@/features/turfs/api";
 
 const todayDateStr = () => new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const maxDateStr = () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 function TurfDetailsContent({ id }: { id: string }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
 
   const [date, setDate] = useState(todayDateStr);
@@ -43,6 +46,24 @@ function TurfDetailsContent({ id }: { id: string }) {
     queryKey: ["turfs", "slots", id, date],
     queryFn: () => fetchTurfSlots(id, date),
     enabled: !!turfQuery.data,
+  });
+
+  const bookMutation = useMutation({
+    mutationFn: createBooking,
+    onSuccess: (booking) => {
+      void queryClient.invalidateQueries({ queryKey: ["turfs", "slots", id, date] });
+      toast.success("Slot held for 10 minutes! Complete payment at checkout.");
+      router.push(`/checkout/${booking.id}`);
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 409) {
+        toast.error("That time was just taken. Please pick another.");
+        setSelection(null);
+        void slotsQuery.refetch();
+      } else {
+        toast.error(err instanceof ApiError ? err.message : "Could not create booking.");
+      }
+    },
   });
 
   if (turfQuery.isLoading) {
@@ -99,7 +120,12 @@ function TurfDetailsContent({ id }: { id: string }) {
       toast.error("Please select at least 1 hour slot first.");
       return;
     }
-    toast.info("Live booking creation + SSLCommerz checkout will be wired in M4!");
+    bookMutation.mutate({
+      turfId: turf.id,
+      date,
+      startHour: selection.start,
+      hours: selection.hours,
+    });
   };
 
   return (
@@ -294,9 +320,10 @@ function TurfDetailsContent({ id }: { id: string }) {
               <Button
                 size="lg"
                 className="h-11 w-full"
-                disabled={!turf.isActive || !selection}
+                disabled={!turf.isActive || !selection || bookMutation.isPending}
                 onClick={handleBook}
               >
+                {bookMutation.isPending && <Loader2 className="animate-spin" />}
                 {selection ? `Book & Pay · ${formatBDT(total)}` : "Select a time slot"}
               </Button>
             )}
@@ -318,7 +345,8 @@ function TurfDetailsContent({ id }: { id: string }) {
               {formatBDT(selection ? total : turf.pricePerHour)}
             </p>
           </div>
-          <Button size="lg" disabled={!turf.isActive || !selection} onClick={handleBook}>
+          <Button size="lg" disabled={!turf.isActive || !selection || bookMutation.isPending} onClick={handleBook}>
+            {bookMutation.isPending && <Loader2 className="animate-spin" />}
             Book &amp; Pay
           </Button>
         </div>

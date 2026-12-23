@@ -2,19 +2,44 @@
 
 import { Suspense, use } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RoleGuard } from "@/features/auth/components/role-guard";
+import { fetchBookingById } from "@/features/bookings/api";
 import { Logo } from "@/components/shared/logo";
-import { PavilionLoader } from "@/components/shared/page-loader";
+import { ErrorState } from "@/components/shared/states";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { formatBDT, formatDate, formatTimeRange } from "@/lib/format";
-import { bookings } from "@/mocks/data";
 
 function ReceiptContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const booking = bookings.find((b) => b.id === id) ?? bookings[0];
+  const { data: booking, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["bookings", "detail", id],
+    queryFn: () => fetchBookingById(id),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-12" aria-busy="true">
+        <Skeleton className="h-96 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (isError || !booking) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-12">
+        <ErrorState
+          message={error instanceof Error ? error.message : "Could not load receipt."}
+          onRetry={() => void refetch()}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background px-4 py-8 print:bg-white print:p-0">
@@ -39,7 +64,7 @@ function ReceiptContent({ params }: { params: Promise<{ id: string }> }) {
             </div>
             <div className="text-left sm:text-right">
               <p className="text-xs text-muted-foreground">Receipt / Transaction ID</p>
-              <p className="font-mono text-sm font-semibold">{booking.payment?.tranId ?? "PAV1001"}</p>
+              <p className="font-mono text-sm font-semibold">{booking.payment?.tranId ?? booking.id}</p>
               <div className="mt-1.5">
                 <StatusBadge kind="payment" status={booking.payment?.status ?? "PAID"} />
               </div>
@@ -100,8 +125,10 @@ function ReceiptContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<PavilionLoader fullScreen label="Loading receipt..." />}>
-      <ReceiptContent params={params} />
-    </Suspense>
+    <RoleGuard>
+      <Suspense fallback={null}>
+        <ReceiptContent params={params} />
+      </Suspense>
+    </RoleGuard>
   );
 }

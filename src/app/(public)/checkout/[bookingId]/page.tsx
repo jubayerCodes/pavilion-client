@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense, use, useState } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Clock, CreditCard, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -11,30 +12,79 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { BookingSummary } from "@/components/shared/booking-summary";
+import { RoleGuard } from "@/features/auth/components/role-guard";
+import { fetchBookingById, updateBookingNotes, updateBookingStatus } from "@/features/bookings/api";
+import { BookingSummary } from "@/features/bookings/components/booking-summary";
+import { HoldCountdown } from "@/features/bookings/components/hold-countdown";
+import { initPayment } from "@/features/payments/api";
+import { TurfImage } from "@/features/turfs/components/turf-card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { HoldCountdown } from "@/components/shared/hold-countdown";
 import { PageHeader } from "@/components/shared/page-header";
-import { PavilionLoader } from "@/components/shared/page-loader";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
-import { TurfImage } from "@/components/shared/turf-card";
+import { ApiError } from "@/lib/api";
 import { formatBDT, formatTimeRange } from "@/lib/format";
-import { bookings } from "@/mocks/data";
 
 function CheckoutContent({ bookingId }: { bookingId: string }) {
   const router = useRouter();
-  const state = usePreviewState();
-  const booking = bookings.find((b) => b.id === bookingId) ?? bookings[2];
+  const queryClient = useQueryClient();
 
-  const [notes, setNotes] = useState(booking.notes ?? "");
+  const [notes, setNotes] = useState("");
+  const [notesSynced, setNotesSynced] = useState(false);
   const [expired, setExpired] = useState(false);
-  const [paying, setPaying] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
 
-  const pricePerHour = Math.round(booking.totalPrice / booking.hours);
+  const { data: booking, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["bookings", "detail", bookingId],
+    queryFn: () => fetchBookingById(bookingId),
+  });
 
-  if (state === "loading") {
+  useEffect(() => {
+    if (booking && !notesSynced) {
+      setNotes(booking.notes ?? "");
+      setNotesSynced(true);
+    }
+  }, [booking, notesSynced]);
+
+  useEffect(() => {
+    if (booking && booking.status !== "PENDING") {
+      router.replace("/dashboard/player/bookings");
+    }
+  }, [booking, router]);
+
+  const payMutation = useMutation({
+    mutationFn: async () => {
+      if (!booking) throw new Error("Booking not loaded.");
+      if (notes.trim() !== (booking.notes ?? "")) {
+        await updateBookingNotes(booking.id, notes.trim());
+      }
+      return initPayment(booking.id);
+    },
+    onSuccess: ({ gatewayUrl }) => {
+      window.location.href = gatewayUrl;
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 410) {
+        setExpired(true);
+      }
+      toast.error(err instanceof ApiError ? err.message : "Could not start SSLCommerz payment.");
+    },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: () => updateBookingStatus(bookingId, "CANCELLED"),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      toast.success("Booking cancelled and slot released.");
+      setCancelOpen(false);
+      router.push("/dashboard/player/bookings");
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : "Could not cancel booking.");
+      setCancelOpen(false);
+    },
+  });
+
+  if (isLoading) {
     return (
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
         <Skeleton className="h-8 w-52" />
@@ -53,15 +103,22 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
     );
   }
 
-  if (state === "error") {
+  if (isError || !booking) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
-        <ErrorState message="Could not load checkout details." onRetry={() => router.refresh()} />
+        <ErrorState
+          message={error instanceof Error ? error.message : "Could not load checkout details."}
+          onRetry={() => void refetch()}
+        />
       </div>
     );
   }
 
-  if (state === "empty" || expired) {
+  const remainingSeconds = booking.holdExpiresAt
+    ? Math.max(0, Math.floor((new Date(booking.holdExpiresAt).getTime() - Date.now()) / 1000))
+    : 0;
+
+  if (expired || remainingSeconds <= 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:px-8">
         <Card>
@@ -80,13 +137,7 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
     );
   }
 
-  const handlePay = () => {
-    setPaying(true);
-    setTimeout(() => {
-      setPaying(false);
-      router.push(`/payment/result?tranId=${booking.payment?.tranId ?? "PAV1003"}`);
-    }, 600);
-  };
+  const pricePerHour = Math.round(booking.totalPrice / booking.hours);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
@@ -100,7 +151,6 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
       <PageHeader title="Complete your booking" description="Review your time slot and pay securely via SSLCommerz." />
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-5">
-        {/* Left: Order summary */}
         <Card className="space-y-6 p-6 lg:col-span-3">
           <div className="flex gap-4">
             <div className="size-20 shrink-0 overflow-hidden rounded-xl border bg-muted">
@@ -145,10 +195,9 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
           </div>
         </Card>
 
-        {/* Right: Payment card */}
         <Card className="flex flex-col justify-between space-y-5 p-6 lg:col-span-2">
           <div className="space-y-4">
-            <HoldCountdown initialSeconds={582} onExpire={() => setExpired(true)} />
+            <HoldCountdown initialSeconds={remainingSeconds} onExpire={() => setExpired(true)} />
             <div>
               <h2 className="font-heading text-lg font-semibold">Pay with SSLCommerz</h2>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -168,11 +217,21 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
           </div>
 
           <div className="space-y-2.5 pt-2">
-            <Button size="lg" className="h-11 w-full" disabled={paying} onClick={handlePay}>
-              {paying ? <Loader2 className="animate-spin" /> : <CreditCard className="size-4" />}
-              {paying ? "Redirecting…" : `Pay ${formatBDT(booking.totalPrice)}`}
+            <Button
+              size="lg"
+              className="h-11 w-full"
+              disabled={payMutation.isPending}
+              onClick={() => payMutation.mutate()}
+            >
+              {payMutation.isPending ? <Loader2 className="animate-spin" /> : <CreditCard className="size-4" />}
+              {payMutation.isPending ? "Redirecting…" : `Pay ${formatBDT(booking.totalPrice)}`}
             </Button>
-            <Button variant="outline" className="w-full" onClick={() => setCancelOpen(true)}>
+            <Button
+              variant="outline"
+              className="w-full"
+              disabled={payMutation.isPending}
+              onClick={() => setCancelOpen(true)}
+            >
               Cancel booking
             </Button>
           </div>
@@ -186,11 +245,8 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
         description="Your held slot will be released immediately so other players can book it."
         confirmLabel="Cancel booking"
         destructive
-        onConfirm={() => {
-          setCancelOpen(false);
-          toast.success("Booking cancelled.");
-          router.push("/dashboard/player/bookings");
-        }}
+        loading={cancelMutation.isPending}
+        onConfirm={() => cancelMutation.mutate()}
       />
     </div>
   );
@@ -198,12 +254,16 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
 
 function CheckoutWrapper({ params }: { params: Promise<{ bookingId: string }> }) {
   const { bookingId } = use(params);
-  return <CheckoutContent bookingId={bookingId} />;
+  return (
+    <RoleGuard>
+      <CheckoutContent bookingId={bookingId} />
+    </RoleGuard>
+  );
 }
 
 export default function CheckoutPage({ params }: { params: Promise<{ bookingId: string }> }) {
   return (
-    <Suspense fallback={<PavilionLoader label="Preparing checkout..." />}>
+    <Suspense fallback={null}>
       <CheckoutWrapper params={params} />
     </Suspense>
   );

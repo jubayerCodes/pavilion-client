@@ -1,29 +1,41 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { CheckCircle2, FileText, RotateCcw, XCircle } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { CheckCircle2, Clock, FileText, RotateCcw, XCircle } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookingSummary } from "@/components/shared/booking-summary";
-import { PavilionLoader } from "@/components/shared/page-loader";
+import { RoleGuard } from "@/features/auth/components/role-guard";
+import { BookingSummary } from "@/features/bookings/components/booking-summary";
+import { fetchPaymentStatus } from "@/features/payments/api";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ErrorState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
-import { bookings } from "@/mocks/data";
 import { cn } from "@/lib/utils";
 
-type ResultVariant = "success" | "failed" | "cancelled" | "refunded";
-
 function PaymentResultContent() {
-  const router = useRouter();
-  const state = usePreviewState();
-  const [variant, setVariant] = useState<ResultVariant>("success");
-  const booking = bookings[0];
+  const params = useSearchParams();
+  const tranId = params.get("tranId") ?? "";
 
-  if (state === "loading") {
+  // Always fetch verified status from the server — never trust URL query params (PRD F4)
+  const { data: payment, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["payments", "status", tranId],
+    queryFn: () => fetchPaymentStatus(tranId),
+    enabled: !!tranId,
+    refetchInterval: (query) => (query.state.data?.status === "PENDING" ? 2000 : false),
+  });
+
+  if (!tranId) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-14">
+        <ErrorState message="Missing transaction reference." />
+      </div>
+    );
+  }
+
+  if (isLoading) {
     return (
       <div className="mx-auto max-w-lg px-4 py-14" aria-busy="true">
         <Card className="space-y-4 p-8 text-center">
@@ -36,36 +48,28 @@ function PaymentResultContent() {
     );
   }
 
-  if (state === "error") {
+  if (isError || !payment) {
     return (
       <div className="mx-auto max-w-lg px-4 py-14">
-        <ErrorState message="We couldn't verify your payment right now." onRetry={() => router.refresh()} />
+        <ErrorState
+          message={error instanceof Error ? error.message : "We couldn't verify your payment right now."}
+          onRetry={() => void refetch()}
+        />
       </div>
     );
   }
 
-  return (
-    <div className="mx-auto max-w-lg space-y-4 px-4 py-12">
-      {/* UI-phase variant previewer */}
-      <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs">
-        <span className="text-muted-foreground">Preview variant:</span>
-        {(["success", "failed", "cancelled", "refunded"] as ResultVariant[]).map((v) => (
-          <button
-            key={v}
-            type="button"
-            onClick={() => setVariant(v)}
-            className={cn(
-              "rounded-full border px-2.5 py-1 capitalize",
-              variant === v ? "border-primary bg-secondary font-medium text-secondary-foreground" : "bg-card text-muted-foreground",
-            )}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
+  const booking = payment.booking;
+  const isPaid = payment.status === "PAID";
+  const isRefunded =
+    payment.status === "REFUNDED" || payment.status === "REFUND_PENDING" || payment.status === "REFUND_FAILED";
+  const isFailed = payment.status === "FAILED";
+  const isCancelled = payment.status === "CANCELLED";
 
+  return (
+    <div className="mx-auto max-w-lg px-4 py-12">
       <Card className="p-6 sm:p-8">
-        {variant === "success" && (
+        {isPaid && (
           <>
             <div className="text-center">
               <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50 text-primary">
@@ -73,11 +77,11 @@ function PaymentResultContent() {
               </div>
               <h1 className="mt-4 font-heading text-2xl font-bold">Payment successful</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Your payment is verified. Waiting for the turf owner&apos;s approval.
+                Your payment is verified by the server. Waiting for the turf owner&apos;s approval.
               </p>
               <div className="mt-3 flex justify-center gap-2">
-                <StatusBadge kind="booking" status="PAID" />
-                <StatusBadge kind="payment" status="PAID" />
+                <StatusBadge kind="booking" status={booking.status} />
+                <StatusBadge kind="payment" status={payment.status} />
               </div>
             </div>
             <div className="mt-6 rounded-xl border bg-background p-4">
@@ -104,7 +108,19 @@ function PaymentResultContent() {
           </>
         )}
 
-        {variant === "failed" && (
+        {payment.status === "PENDING" && (
+          <div className="text-center">
+            <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+              <Clock className="size-9" />
+            </div>
+            <h1 className="mt-4 font-heading text-2xl font-bold">Verifying payment…</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Waiting for SSLCommerz confirmation. This page refreshes automatically.
+            </p>
+          </div>
+        )}
+
+        {isFailed && (
           <div className="text-center">
             <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-red-50 text-destructive">
               <XCircle className="size-9" />
@@ -114,7 +130,7 @@ function PaymentResultContent() {
               The gateway declined the transaction. Your slot is still held if the 10-minute timer hasn&apos;t ended.
             </p>
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-              <Link href="/checkout/b3" className={cn(buttonVariants({ size: "lg" }), "flex-1")}>
+              <Link href={`/checkout/${booking.id}`} className={cn(buttonVariants({ size: "lg" }), "flex-1")}>
                 Try again
               </Link>
               <Link href="/turfs" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "flex-1")}>
@@ -124,7 +140,7 @@ function PaymentResultContent() {
           </div>
         )}
 
-        {variant === "cancelled" && (
+        {isCancelled && (
           <div className="text-center">
             <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-stone-100 text-stone-600">
               <XCircle className="size-9" />
@@ -134,33 +150,39 @@ function PaymentResultContent() {
               You cancelled the checkout on SSLCommerz. No money was charged.
             </p>
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-              <Link href="/checkout/b3" className={cn(buttonVariants({ size: "lg" }), "flex-1")}>
+              <Link href={`/checkout/${booking.id}`} className={cn(buttonVariants({ size: "lg" }), "flex-1")}>
                 Try again
               </Link>
-              <Link href="/dashboard/player/bookings" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "flex-1")}>
+              <Link
+                href="/dashboard/player/bookings"
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "flex-1")}
+              >
                 View my bookings
               </Link>
             </div>
           </div>
         )}
 
-        {variant === "refunded" && (
+        {isRefunded && (
           <div className="text-center">
             <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-violet-50 text-violet-700">
               <RotateCcw className="size-8" />
             </div>
-            <h1 className="mt-4 font-heading text-2xl font-bold">Payment refunded automatically</h1>
+            <h1 className="mt-4 font-heading text-2xl font-bold">Automatic refund triggered</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Your hold expired before confirmation and another player booked the slot. We triggered a 100% refund.
+              {payment.refundReason || "Your payment is being refunded automatically."}
             </p>
             <div className="mt-3 flex justify-center">
-              <StatusBadge kind="payment" status="REFUNDED" />
+              <StatusBadge kind="payment" status={payment.status} />
             </div>
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
               <Link href="/turfs" className={cn(buttonVariants({ size: "lg" }), "flex-1")}>
                 Book another time
               </Link>
-              <Link href="/dashboard/player/payments" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "flex-1")}>
+              <Link
+                href="/dashboard/player/payments"
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "flex-1")}
+              >
                 View payments
               </Link>
             </div>
@@ -173,8 +195,10 @@ function PaymentResultContent() {
 
 export default function PaymentResultPage() {
   return (
-    <Suspense fallback={<PavilionLoader label="Verifying payment..." />}>
-      <PaymentResultContent />
-    </Suspense>
+    <RoleGuard>
+      <Suspense fallback={null}>
+        <PaymentResultContent />
+      </Suspense>
+    </RoleGuard>
   );
 }
