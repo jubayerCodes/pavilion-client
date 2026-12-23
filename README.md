@@ -47,6 +47,7 @@ All seeded demo accounts use the password **`Pavilion123!`**:
 - **Online Checkout & Verification:** Redirects to SSLCommerz sandbox; `/payment/result` polls server-verified payment status (never trusting client query params).
 - **Reload-Safe Private Routes:** `RoleGuard` waits for `/api/auth/me` with a skeleton loader (never flashing "logged out") and preserves `?redirect=` back to the intended page after login.
 - **Printable / Downloadable Receipts:** Zero-dependency print-styled receipt page (`/bookings/[id]/receipt`) ready for "Save as PDF".
+- **Verifiable Arena Entry Pass (Bonus):** Once payment is cleared, players unlock a colorful, sport-themed boarding pass (`/bookings/[id]/pass`) with a printable layout, gate code (`PAV-XXXX-XXXX`), and HMAC-SHA256 signed QR code. Gate staff scan it to open `/verify-pass/[bookingId]` and confirm live authenticity (rejecting tampered, unpaid, or cancelled passes).
 - **Responsive Light-Mode UI:** Built mobile-first (`360px → 1440px`) with loading skeletons, empty states, and error states with retry on every data view.
 
 ---

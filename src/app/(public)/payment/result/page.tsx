@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Clock, FileText, RotateCcw, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, FileText, RotateCcw, Ticket, XCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -95,14 +95,19 @@ function PaymentResultContent() {
               />
             </div>
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-              <Link href="/dashboard/player/bookings" className={cn(buttonVariants({ size: "lg" }), "flex-1")}>
-                View my bookings
+              <Link href={`/bookings/${booking.id}/pass`} className={cn(buttonVariants({ size: "lg" }), "flex-1")}>
+                <Ticket className="size-4" /> View Entry Pass
               </Link>
               <Link
                 href={`/bookings/${booking.id}/receipt`}
                 className={cn(buttonVariants({ variant: "outline", size: "lg" }), "flex-1")}
               >
                 <FileText className="size-4" /> Download receipt
+              </Link>
+            </div>
+            <div className="mt-2.5 text-center">
+              <Link href="/dashboard/player/bookings" className="text-xs font-medium text-primary hover:underline">
+                Go to my bookings →
               </Link>
             </div>
           </>

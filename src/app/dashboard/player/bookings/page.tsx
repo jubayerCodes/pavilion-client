@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, FileText } from "lucide-react";
+import { CalendarCheck, FileText, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -111,6 +111,9 @@ export default function PlayerBookingsPage() {
           )}
           {(b.status === "PAID" || b.status === "APPROVED") && (
             <>
+              <Link href={`/bookings/${b.id}/pass`} className={buttonVariants({ size: "xs" })}>
+                <Ticket className="size-3.5" /> Entry Pass
+              </Link>
               <Link href={`/bookings/${b.id}/receipt`} className={buttonVariants({ size: "xs", variant: "outline" })}>
                 <FileText className="size-3.5" /> Receipt
               </Link>
@@ -120,9 +123,14 @@ export default function PlayerBookingsPage() {
             </>
           )}
           {b.status === "COMPLETED" && (
-            <Link href={`/bookings/${b.id}/receipt`} className={buttonVariants({ size: "xs", variant: "outline" })}>
-              <FileText className="size-3.5" /> Receipt
-            </Link>
+            <>
+              <Link href={`/bookings/${b.id}/pass`} className={buttonVariants({ size: "xs", variant: "outline" })}>
+                <Ticket className="size-3.5" /> Entry Pass
+              </Link>
+              <Link href={`/bookings/${b.id}/receipt`} className={buttonVariants({ size: "xs", variant: "outline" })}>
+                <FileText className="size-3.5" /> Receipt
+              </Link>
+            </>
           )}
           {b.status === "CANCELLED" && (
             <Button size="xs" variant="ghost" onClick={() => setDeleteTarget(b)}>

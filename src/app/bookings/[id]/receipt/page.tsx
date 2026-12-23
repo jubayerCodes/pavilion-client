@@ -3,8 +3,8 @@
 import { Suspense, use } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Printer, Ticket } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,9 +51,17 @@ function ReceiptContent({ params }: { params: Promise<{ id: string }> }) {
           >
             <ArrowLeft className="size-4" /> Back to bookings
           </Link>
-          <Button onClick={() => window.print()}>
-            <Printer className="size-4" /> Print / Save as PDF
-          </Button>
+          <div className="flex items-center gap-2">
+            {(booking.status === "PAID" || booking.status === "APPROVED" || booking.status === "COMPLETED") &&
+              booking.payment?.status === "PAID" && (
+                <Link href={`/bookings/${booking.id}/pass`} className={buttonVariants({ variant: "outline" })}>
+                  <Ticket className="size-4" /> Entry Pass
+                </Link>
+              )}
+            <Button onClick={() => window.print()}>
+              <Printer className="size-4" /> Print / Save as PDF
+            </Button>
+          </div>
         </div>
 
         <Card className="p-8 print:border-0 print:shadow-none">

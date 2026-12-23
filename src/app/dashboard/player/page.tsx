@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarCheck, CalendarClock, CheckCircle2, CreditCard, MapPin, Wallet } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarClock, CheckCircle2, CreditCard, MapPin, Ticket, Wallet } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -111,8 +111,11 @@ function PlayerOverviewContent() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge kind="booking" status={nextBooking.status} />
+            <Link href={`/bookings/${nextBooking.id}/pass`} className={buttonVariants({ size: "sm" })}>
+              <Ticket className="size-4" /> Entry Pass
+            </Link>
             <Link href={`/bookings/${nextBooking.id}/receipt`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               Receipt
             </Link>

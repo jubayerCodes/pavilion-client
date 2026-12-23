@@ -1,5 +1,41 @@
 import { apiFetch } from "@/lib/api";
-import type { Booking, BookingStatus } from "@/lib/types";
+import type { Booking, BookingStatus, PaymentStatus, SportType } from "@/lib/types";
+
+export interface EntryPass {
+  bookingId: string;
+  gateCode: string;
+  signature: string;
+  verifyPath: string;
+  status: BookingStatus;
+  startsAt: string;
+  endsAt: string;
+  hours: 1 | 2 | 3;
+  totalPrice: number;
+  playerName: string;
+  playerEmail: string;
+  turf: {
+    id: string;
+    name: string;
+    city: string;
+    address: string;
+    sportType: SportType;
+    surface: string;
+    imageUrl: string;
+  };
+  payment: {
+    tranId: string;
+    amount: number;
+    method?: string;
+    status: PaymentStatus;
+    paidAt?: string;
+  };
+}
+
+export interface VerifyPassResult {
+  valid: boolean;
+  reason: string;
+  pass: EntryPass | null;
+}
 
 export interface CreateBookingPayload {
   turfId: string;
@@ -61,5 +97,18 @@ export const deleteBooking = async (id: string): Promise<{ id: string }> => {
   const res = await apiFetch<{ id: string }>(`/api/bookings/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
+  return res.data;
+};
+
+export const fetchBookingPass = async (id: string): Promise<EntryPass> => {
+  const res = await apiFetch<EntryPass>(`/api/bookings/${encodeURIComponent(id)}/pass`);
+  return res.data;
+};
+
+export const verifyBookingPass = async (id: string, sig: string): Promise<VerifyPassResult> => {
+  const qs = new URLSearchParams({ sig });
+  const res = await apiFetch<VerifyPassResult>(
+    `/api/bookings/${encodeURIComponent(id)}/verify-pass?${qs.toString()}`,
+  );
   return res.data;
 };
