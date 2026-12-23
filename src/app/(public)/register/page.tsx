@@ -33,6 +33,14 @@ function RegisterContent() {
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const resetForm = () => {
+    setName("");
+    setEmail("");
+    setPassword("");
+    setRole(initialRole);
+    setFormError(null);
+  };
+
   useEffect(() => {
     if (!loading && user) {
       router.replace(safeRedirectPath(redirectParam, roleHomePath(user.role)));
@@ -50,6 +58,7 @@ function RegisterContent() {
     setSubmitting(true);
     try {
       const created = await register({ name: name.trim(), email: email.trim(), password, role });
+      resetForm();
       toast.success(`Welcome to Pavilion, ${created.name}!`);
       router.replace(safeRedirectPath(redirectParam, roleHomePath(created.role)));
     } catch (err) {
@@ -68,6 +77,7 @@ function RegisterContent() {
     setGoogleSubmitting(true);
     try {
       const loggedIn = await googleLogin();
+      resetForm();
       toast.success(`Welcome, ${loggedIn.name}!`);
       router.replace(safeRedirectPath(redirectParam, roleHomePath(loggedIn.role)));
     } catch (err) {

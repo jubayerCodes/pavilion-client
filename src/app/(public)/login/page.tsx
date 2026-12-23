@@ -29,6 +29,12 @@ function LoginContent() {
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const resetForm = () => {
+    setEmail("");
+    setPassword("");
+    setFormError(null);
+  };
+
   useEffect(() => {
     if (!loading && user) {
       router.replace(safeRedirectPath(redirectParam, roleHomePath(user.role)));
@@ -45,6 +51,7 @@ function LoginContent() {
     setSubmitting(true);
     try {
       const loggedIn = await login({ email: email.trim(), password });
+      resetForm();
       toast.success(`Welcome back, ${loggedIn.name}!`);
       router.replace(safeRedirectPath(redirectParam, roleHomePath(loggedIn.role)));
     } catch (err) {
@@ -59,6 +66,7 @@ function LoginContent() {
     setGoogleSubmitting(true);
     try {
       const loggedIn = await googleLogin();
+      resetForm();
       toast.success(`Welcome, ${loggedIn.name}!`);
       router.replace(safeRedirectPath(redirectParam, roleHomePath(loggedIn.role)));
     } catch (err) {

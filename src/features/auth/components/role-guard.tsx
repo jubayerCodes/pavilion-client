@@ -12,10 +12,11 @@ import type { Role } from "@/lib/types";
 
 interface RoleGuardProps {
   allow?: Role[];
+  fallback?: React.ReactNode;
   children: React.ReactNode;
 }
 
-function RoleGuardInner({ allow, children }: RoleGuardProps) {
+function RoleGuardInner({ allow, fallback, children }: RoleGuardProps) {
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
@@ -27,7 +28,7 @@ function RoleGuardInner({ allow, children }: RoleGuardProps) {
     }
   }, [loading, user, pathname, router]);
 
-  if (loading || !user) return <DashboardPageSkeleton label="Verifying your session..." />;
+  if (loading || !user) return <>{fallback ?? <DashboardPageSkeleton label="Verifying your session..." />}</>;
 
   if (allow && !allow.includes(user.role)) {
     return (
@@ -64,7 +65,7 @@ function RoleGuardInner({ allow, children }: RoleGuardProps) {
  */
 export function RoleGuard(props: RoleGuardProps) {
   return (
-    <Suspense fallback={<DashboardPageSkeleton label="Verifying your session..." />}>
+    <Suspense fallback={props.fallback ?? <DashboardPageSkeleton label="Verifying your session..." />}>
       <RoleGuardInner {...props} />
     </Suspense>
   );

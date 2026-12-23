@@ -66,6 +66,24 @@ export function TurfForm({ initial }: { initial?: Turf }) {
     if (imageUrl === url) setImageUrl(next[0] ?? "");
   };
 
+  const resetForm = () => {
+    setName("");
+    setSportType("Football");
+    setSurface("Artificial grass");
+    setDescription("");
+    setCity("Dhaka");
+    setAddress("");
+    setPricePerHour("1500");
+    setOpenHour("6");
+    setCloseHour("23");
+    setAmenities(["Floodlights", "Washroom"]);
+    setImageUrl("");
+    setImages([]);
+    setNewImageUrl("");
+    setIsActive(true);
+    setFormError(null);
+  };
+
   const toggleAmenity = (a: string) =>
     setAmenities((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
 
@@ -98,9 +116,12 @@ export function TurfForm({ initial }: { initial?: Turf }) {
 
       if (initial) {
         await updateTurf(initial.id, payload);
+        setNewImageUrl("");
+        setFormError(null);
         toast.success("Turf updated.");
       } else {
         await createTurf(payload);
+        resetForm();
         toast.success("Turf created.");
       }
 

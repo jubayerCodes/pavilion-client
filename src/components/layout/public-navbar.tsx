@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, LogOut, Menu } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -75,11 +75,12 @@ function PublicNavbarInner() {
                     render={
                       <button
                         type="button"
-                        className="flex items-center gap-2 rounded-full p-1 pr-2.5 transition-colors hover:bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="flex cursor-pointer items-center gap-2 rounded-full p-1 pr-2.5 transition-colors hover:bg-black/5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       />
                     }
                   >
                     <Avatar className="size-8">
+                      <AvatarImage src={user.avatarUrl || undefined} alt={user.name} referrerPolicy="no-referrer" />
                       <AvatarFallback className="bg-secondary text-xs font-semibold text-primary">
                         {initials(user.name)}
                       </AvatarFallback>

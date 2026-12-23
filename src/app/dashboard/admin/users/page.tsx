@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, ShieldBan, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,6 +73,7 @@ function AdminUsersContent() {
       cell: (u) => (
         <div className="flex items-center gap-3">
           <Avatar className="size-9">
+            <AvatarImage src={u.avatarUrl || undefined} alt={u.name} referrerPolicy="no-referrer" />
             <AvatarFallback className="bg-secondary text-xs font-semibold text-primary">
               {initials(u.name)}
             </AvatarFallback>

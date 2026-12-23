@@ -1,5 +1,5 @@
-import { DashboardPageSkeleton } from "@/components/shared/page-loader";
+import { DashboardShellSkeleton } from "@/components/shared/page-loader";
 
 export default function DashboardLoading() {
-  return <DashboardPageSkeleton />;
+  return <DashboardShellSkeleton />;
 }

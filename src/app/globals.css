@@ -97,6 +97,11 @@ html {
   h4 {
     @apply font-heading;
   }
+  /* Hide Edge's built-in password reveal/clear icons so PasswordInput's toggle doesn't duplicate */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
 }
 
 /* Striped pattern for slots that are already booked (not color alone) */

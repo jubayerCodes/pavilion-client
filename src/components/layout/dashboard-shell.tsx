@@ -16,7 +16,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +31,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { roleHomePath, useAuth } from "@/features/auth/auth-provider";
 import { Logo } from "@/components/shared/logo";
+import { DashboardShellSkeleton } from "@/components/shared/page-loader";
 import { RoleGuard } from "@/features/auth/components/role-guard";
 import { initials } from "@/lib/format";
 import type { Role } from "@/lib/types";
@@ -168,23 +169,27 @@ function DashboardShellInner({ role, children }: { role: Role; children: React.R
                   render={
                     <button
                       type="button"
-                      className="flex items-center gap-2.5 rounded-full p-1 pr-2.5 text-left transition-colors hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-label="Account menu"
+                      className="cursor-pointer rounded-full p-0.5 transition-colors hover:bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   }
                 >
                   <Avatar className="size-8">
+                    <AvatarImage src={user.avatarUrl || undefined} alt={user.name} referrerPolicy="no-referrer" />
                     <AvatarFallback className="bg-secondary text-xs font-semibold text-primary">
                       {initials(user.name)}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="hidden text-xs sm:block">
-                    <p className="font-medium leading-tight">{user.name}</p>
-                    <p className="text-muted-foreground">{user.email}</p>
-                  </div>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuGroup>
-                    <DropdownMenuLabel>Signed in as {ROLE_LABELS[user.role]}</DropdownMenuLabel>
+                    <DropdownMenuLabel className="font-normal">
+                      <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
                     <DropdownMenuItem render={<Link href={roleHomePath(user.role)} />}>My dashboard</DropdownMenuItem>
                     <DropdownMenuItem render={<Link href="/" />}>Back to site</DropdownMenuItem>
                   </DropdownMenuGroup>
@@ -207,7 +212,7 @@ function DashboardShellInner({ role, children }: { role: Role; children: React.R
 export function DashboardShell({ role, children }: { role: Role; children: React.ReactNode }) {
   const allowedRoles: Role[] = role === "PLAYER" ? ["PLAYER", "OWNER", "ADMIN"] : [role];
   return (
-    <RoleGuard allow={allowedRoles}>
+    <RoleGuard allow={allowedRoles} fallback={<DashboardShellSkeleton label="Verifying your session..." />}>
       <DashboardShellInner role={role}>{children}</DashboardShellInner>
     </RoleGuard>
   );

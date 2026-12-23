@@ -38,6 +38,9 @@ function LandingContent() {
     if (city !== "all") qs.set("city", city);
     if (sport !== "all") qs.set("sport", sport);
     if (date) qs.set("date", date);
+    setCity("all");
+    setSport("all");
+    setDate(new Date().toISOString().slice(0, 10));
     router.push(`/turfs${qs.toString() ? `?${qs.toString()}` : ""}`);
   };
 
@@ -123,7 +126,7 @@ function LandingContent() {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="h-11 border-white/30 bg-white/20 text-white tabular-nums backdrop-blur-md hover:bg-white/25 focus-visible:border-emerald-300 focus-visible:ring-emerald-300/40 [color-scheme:dark]"
+                className="h-11 cursor-pointer border-white/30 bg-white/20 text-white tabular-nums backdrop-blur-md hover:bg-white/25 focus-visible:border-emerald-300 focus-visible:ring-emerald-300/40 [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:cursor-pointer"
               />
             </div>
 

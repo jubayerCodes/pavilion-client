@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -44,13 +44,17 @@ export function ProfileForm() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedAvatarUrl = avatarUrl.trim();
     setSaving(true);
     try {
       await apiFetch("/api/auth/profile", {
         method: "PATCH",
-        body: JSON.stringify({ name: name.trim(), avatarUrl: avatarUrl.trim() }),
+        body: JSON.stringify({ name: trimmedName, avatarUrl: trimmedAvatarUrl }),
       });
       await refreshUser();
+      setName(trimmedName);
+      setAvatarUrl(trimmedAvatarUrl);
       toast.success("Profile updated.");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Could not update profile.");
@@ -65,6 +69,7 @@ export function ProfileForm() {
       <Card className="max-w-xl p-6">
         <div className="flex items-center gap-4 border-b pb-5">
           <Avatar className="size-14">
+            <AvatarImage src={avatarUrl.trim() || undefined} alt={name || user.name} referrerPolicy="no-referrer" />
             <AvatarFallback className="bg-secondary text-base font-semibold text-primary">
               {initials(name || user.name)}
             </AvatarFallback>

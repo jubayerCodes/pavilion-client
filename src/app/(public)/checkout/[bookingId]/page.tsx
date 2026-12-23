@@ -60,6 +60,7 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
       return initPayment(booking.id);
     },
     onSuccess: ({ gatewayUrl }) => {
+      setNotes("");
       window.location.href = gatewayUrl;
     },
     onError: (err) => {
@@ -73,6 +74,7 @@ function CheckoutContent({ bookingId }: { bookingId: string }) {
   const cancelMutation = useMutation({
     mutationFn: () => updateBookingStatus(bookingId, "CANCELLED"),
     onSuccess: () => {
+      setNotes("");
       void queryClient.invalidateQueries({ queryKey: ["bookings"] });
       toast.success("Booking cancelled and slot released.");
       setCancelOpen(false);
