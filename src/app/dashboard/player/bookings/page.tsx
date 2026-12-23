@@ -3,9 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, FileText, Ticket } from "lucide-react";
+import { CalendarCheck, CreditCard, FileText, MoreHorizontal, Ticket, Trash2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { deleteBooking, fetchMyBookings, updateBookingStatus } from "@/features/bookings/api";
 import { TurfImage } from "@/features/turfs/components/turf-card";
@@ -98,45 +106,50 @@ export default function PlayerBookingsPage() {
       header: "Actions",
       className: "text-right",
       cell: (b) => (
-        <div className="flex flex-wrap justify-end gap-1.5">
-          {b.status === "PENDING" && (
-            <>
-              <Link href={`/checkout/${b.id}`} className={buttonVariants({ size: "xs" })}>
-                Pay now
-              </Link>
-              <Button size="xs" variant="outline" onClick={() => setCancelTarget(b)}>
-                Cancel
-              </Button>
-            </>
-          )}
-          {(b.status === "PAID" || b.status === "APPROVED") && (
-            <>
-              <Link href={`/bookings/${b.id}/pass`} className={buttonVariants({ size: "xs" })}>
-                <Ticket className="size-3.5" /> Entry Pass
-              </Link>
-              <Link href={`/bookings/${b.id}/receipt`} className={buttonVariants({ size: "xs", variant: "outline" })}>
-                <FileText className="size-3.5" /> Receipt
-              </Link>
-              <Button size="xs" variant="destructive" onClick={() => setCancelTarget(b)}>
-                Cancel
-              </Button>
-            </>
-          )}
-          {b.status === "COMPLETED" && (
-            <>
-              <Link href={`/bookings/${b.id}/pass`} className={buttonVariants({ size: "xs", variant: "outline" })}>
-                <Ticket className="size-3.5" /> Entry Pass
-              </Link>
-              <Link href={`/bookings/${b.id}/receipt`} className={buttonVariants({ size: "xs", variant: "outline" })}>
-                <FileText className="size-3.5" /> Receipt
-              </Link>
-            </>
-          )}
-          {b.status === "CANCELLED" && (
-            <Button size="xs" variant="ghost" onClick={() => setDeleteTarget(b)}>
-              Delete
-            </Button>
-          )}
+        <div className="flex justify-end">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" size="icon-sm" aria-label="Booking actions">
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuGroup>
+                {b.status === "PENDING" && (
+                  <DropdownMenuItem render={<Link href={`/checkout/${b.id}`} />}>
+                    <CreditCard className="size-4" /> Pay now
+                  </DropdownMenuItem>
+                )}
+                {(b.status === "PAID" || b.status === "APPROVED" || b.status === "COMPLETED") && (
+                  <>
+                    <DropdownMenuItem render={<Link href={`/bookings/${b.id}/pass`} />}>
+                      <Ticket className="size-4" /> Entry Pass
+                    </DropdownMenuItem>
+                    <DropdownMenuItem render={<Link href={`/bookings/${b.id}/receipt`} />}>
+                      <FileText className="size-4" /> View Receipt
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuGroup>
+
+              {(b.status === "PENDING" || b.status === "PAID" || b.status === "APPROVED") && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={() => setCancelTarget(b)}>
+                    <XCircle className="size-4" /> Cancel booking
+                  </DropdownMenuItem>
+                </>
+              )}
+
+              {b.status === "CANCELLED" && (
+                <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(b)}>
+                  <Trash2 className="size-4" /> Delete from history
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       ),
     },
