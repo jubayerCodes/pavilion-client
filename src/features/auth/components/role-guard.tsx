@@ -7,7 +7,7 @@ import { ShieldAlert } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DashboardPageSkeleton } from "@/components/shared/page-loader";
-import { roleHomePath, useAuth } from "@/components/providers/app-providers";
+import { roleHomePath, useAuth } from "@/features/auth/auth-provider";
 import type { Role } from "@/lib/types";
 
 interface RoleGuardProps {

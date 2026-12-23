@@ -14,9 +14,10 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { PageHeader } from "@/components/shared/page-header";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { TurfCard, TurfCardSkeleton } from "@/components/shared/turf-card";
-import { fetchTurfs } from "@/lib/turfs-api";
-import { CITIES, SPORTS } from "@/mocks/data";
+import { TurfCard, TurfCardSkeleton } from "@/features/turfs/components/turf-card";
+import TurfsLoading from "@/app/(public)/turfs/loading";
+import { useTurfMeta } from "@/hooks/use-turf-meta";
+import { fetchTurfs } from "@/features/turfs/api";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 6;
@@ -31,6 +32,7 @@ function TurfsListingContent() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const { activeCities, sports } = useTurfMeta();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // All filter/sort/page state lives in the URL query string (PRD F2)
@@ -100,7 +102,7 @@ function TurfsListingContent() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All cities</SelectItem>
-            {CITIES.map((c) => (
+            {activeCities.map((c) => (
               <SelectItem key={c} value={c}>
                 {c}
               </SelectItem>
@@ -124,7 +126,7 @@ function TurfsListingContent() {
           >
             All
           </button>
-          {SPORTS.map((s) => (
+          {sports.map((s) => (
             <button
               key={s}
               type="button"
@@ -292,7 +294,7 @@ function TurfsListingContent() {
 
 export default function TurfsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<TurfsLoading />}>
       <TurfsListingContent />
     </Suspense>
   );

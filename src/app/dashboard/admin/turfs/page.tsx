@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/states";
 import { ApiError } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
-import { deleteTurf, fetchAdminTurfs, updateTurf } from "@/lib/turfs-api";
+import { deleteTurf, fetchAdminTurfs, updateTurf } from "@/features/turfs/api";
 import type { Turf, ViewState } from "@/lib/types";
 
 export default function AdminTurfsPage() {

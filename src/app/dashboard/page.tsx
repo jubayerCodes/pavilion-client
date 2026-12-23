@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardPageSkeleton } from "@/components/shared/page-loader";
-import { roleHomePath, useAuth } from "@/components/providers/app-providers";
+import { roleHomePath, useAuth } from "@/features/auth/auth-provider";
 
 export default function DashboardIndexPage() {
   const { user, loading } = useAuth();

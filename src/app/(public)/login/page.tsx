@@ -10,11 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { GoogleAuthButton } from "@/components/shared/google-auth-button";
+import { GoogleAuthButton } from "@/features/auth/components/google-auth-button";
 import { Logo } from "@/components/shared/logo";
 import { AuthPageSkeleton } from "@/components/shared/page-loader";
-import { PasswordInput } from "@/components/shared/password-input";
-import { roleHomePath, safeRedirectPath, useAuth } from "@/components/providers/app-providers";
+import { PasswordInput } from "@/features/auth/components/password-input";
+import { roleHomePath, safeRedirectPath, useAuth } from "@/features/auth/auth-provider";
 import { ApiError } from "@/lib/api";
 
 function LoginContent() {

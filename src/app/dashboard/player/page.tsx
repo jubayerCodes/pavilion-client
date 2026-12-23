@@ -14,7 +14,7 @@ import { StatCard, StatGrid } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { usePreviewState } from "@/components/shared/state-preview";
-import { TurfImage } from "@/components/shared/turf-card";
+import { TurfImage } from "@/features/turfs/components/turf-card";
 import { formatBDT, formatDate, formatTimeRange } from "@/lib/format";
 import type { Booking } from "@/lib/types";
 import { bookings, stats } from "@/mocks/data";

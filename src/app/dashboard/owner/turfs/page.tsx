@@ -12,10 +12,10 @@ import { Switch } from "@/components/ui/switch";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { TurfCardSkeleton, TurfImage } from "@/components/shared/turf-card";
+import { TurfCardSkeleton, TurfImage } from "@/features/turfs/components/turf-card";
 import { ApiError } from "@/lib/api";
 import { formatBDT, formatHour } from "@/lib/format";
-import { deleteTurf, fetchMyTurfs, updateTurf } from "@/lib/turfs-api";
+import { deleteTurf, fetchMyTurfs, updateTurf } from "@/features/turfs/api";
 import type { Turf } from "@/lib/types";
 
 export default function OwnerTurfsPage() {

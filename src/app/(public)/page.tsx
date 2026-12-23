@@ -9,16 +9,20 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TurfCard, TurfCardSkeleton } from "@/components/shared/turf-card";
+import { TurfCard, TurfCardSkeleton } from "@/features/turfs/components/turf-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
-import { fetchTurfs } from "@/lib/turfs-api";
-import { CITIES, SPORTS } from "@/mocks/data";
+import { LandingSkeleton } from "@/components/shared/page-loader";
+import { usePreviewState } from "@/components/shared/state-preview";
+import { useTurfMeta } from "@/hooks/use-turf-meta";
+import { fetchTurfs } from "@/features/turfs/api";
 import { cn } from "@/lib/utils";
 
 const HERO_TURF_BG = "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?w=1800&q=80";
 
 function LandingContent() {
   const router = useRouter();
+  const previewState = usePreviewState();
+  const { activeCities, sports } = useTurfMeta();
   const [city, setCity] = useState("all");
   const [sport, setSport] = useState("all");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -27,6 +31,10 @@ function LandingContent() {
     queryKey: ["turfs", "featured"],
     queryFn: () => fetchTurfs({ limit: 4, sort: "newest" }),
   });
+
+  if (previewState === "loading") {
+    return <LandingSkeleton />;
+  }
 
   const featured = data?.data ?? [];
 
@@ -86,7 +94,7 @@ function LandingContent() {
                 </SelectTrigger>
                 <SelectContent className="border-white/50 bg-white/85 shadow-xl backdrop-blur-xl">
                   <SelectItem value="all">All cities</SelectItem>
-                  {CITIES.map((c) => (
+                  {activeCities.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
                     </SelectItem>
@@ -103,7 +111,7 @@ function LandingContent() {
                 </SelectTrigger>
                 <SelectContent className="border-white/50 bg-white/85 shadow-xl backdrop-blur-xl">
                   <SelectItem value="all">All sports</SelectItem>
-                  {SPORTS.map((s) => (
+                  {sports.map((s) => (
                     <SelectItem key={s} value={s}>
                       {s}
                     </SelectItem>
@@ -141,7 +149,7 @@ function LandingContent() {
             role="group"
             aria-label="Sport categories"
           >
-            {SPORTS.map((s, idx) => (
+            {sports.map((s, idx) => (
               <Link
                 key={s}
                 href={`/turfs?sport=${encodeURIComponent(s)}`}
@@ -261,7 +269,7 @@ function LandingContent() {
             <p className="mt-1 text-sm text-muted-foreground">Verified turfs &amp; courts</p>
           </div>
           <div>
-            <p className="font-heading text-3xl font-bold text-foreground tabular-nums">5</p>
+            <p className="font-heading text-3xl font-bold text-foreground tabular-nums">{activeCities.length || 5}</p>
             <p className="mt-1 text-sm text-muted-foreground">Cities across Bangladesh</p>
           </div>
           <div>
@@ -297,7 +305,7 @@ function LandingContent() {
 
 export default function LandingPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LandingSkeleton />}>
       <LandingContent />
     </Suspense>
   );

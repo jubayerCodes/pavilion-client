@@ -15,12 +15,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/shared/page-header";
-import { TurfImage } from "@/components/shared/turf-card";
+import { TurfImage } from "@/features/turfs/components/turf-card";
+import { useTurfMeta } from "@/hooks/use-turf-meta";
 import { ApiError } from "@/lib/api";
 import { formatHour } from "@/lib/format";
-import { createTurf, updateTurf } from "@/lib/turfs-api";
+import { createTurf, updateTurf } from "@/features/turfs/api";
 import type { SportType, Turf } from "@/lib/types";
-import { AMENITIES, CITIES, SPORTS } from "@/mocks/data";
 import { cn } from "@/lib/utils";
 
 const HOURS = Array.from({ length: 19 }, (_, i) => i + 6); // 6..24
@@ -28,6 +28,7 @@ const HOURS = Array.from({ length: 19 }, (_, i) => i + 6); // 6..24
 export function TurfForm({ initial }: { initial?: Turf }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { cities, sports, amenities: availableAmenities } = useTurfMeta();
 
   const [name, setName] = useState(initial?.name ?? "");
   const [sportType, setSportType] = useState<SportType>(initial?.sportType ?? "Football");
@@ -152,7 +153,7 @@ export function TurfForm({ initial }: { initial?: Turf }) {
                   <SelectValue>{sportType}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {SPORTS.map((s) => (
+                  {sports.map((s) => (
                     <SelectItem key={s} value={s}>
                       {s}
                     </SelectItem>
@@ -197,8 +198,8 @@ export function TurfForm({ initial }: { initial?: Turf }) {
                 <SelectTrigger className="w-full">
                   <SelectValue>{city}</SelectValue>
                 </SelectTrigger>
-                <SelectContent>
-                  {CITIES.map((c) => (
+                <SelectContent className="max-h-72">
+                  {cities.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
                     </SelectItem>
@@ -274,7 +275,7 @@ export function TurfForm({ initial }: { initial?: Turf }) {
         <Card className="space-y-4 p-6">
           <h2 className="font-heading text-base font-semibold">Amenities</h2>
           <div className="flex flex-wrap gap-2">
-            {AMENITIES.map((a) => {
+            {availableAmenities.map((a) => {
               const selected = amenities.includes(a);
               return (
                 <button

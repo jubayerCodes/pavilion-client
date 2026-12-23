@@ -29,9 +29,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { roleHomePath, useAuth } from "@/components/providers/app-providers";
+import { roleHomePath, useAuth } from "@/features/auth/auth-provider";
 import { Logo } from "@/components/shared/logo";
-import { RoleGuard } from "@/components/shared/role-guard";
+import { RoleGuard } from "@/features/auth/components/role-guard";
 import { initials } from "@/lib/format";
 import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils";

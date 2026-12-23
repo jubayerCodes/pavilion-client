@@ -3,7 +3,7 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { AppProviders } from "@/components/providers/app-providers";
+import { AppProviders } from "@/features/auth/auth-provider";
 import { StatePreviewBar } from "@/components/shared/state-preview";
 
 // Body/UI font and heading font (see UI guidelines section 3)

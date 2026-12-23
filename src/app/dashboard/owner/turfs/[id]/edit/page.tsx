@@ -4,9 +4,9 @@ import { Suspense, use } from "react";
 import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TurfForm } from "@/components/dashboard/turf-form";
+import { TurfForm } from "@/features/turfs/components/turf-form";
 import { ErrorState } from "@/components/shared/states";
-import { fetchTurfById } from "@/lib/turfs-api";
+import { fetchTurfById } from "@/features/turfs/api";
 
 function EditTurfInner({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

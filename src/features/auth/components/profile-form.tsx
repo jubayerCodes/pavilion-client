@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/components/providers/app-providers";
+import { useAuth } from "@/features/auth/auth-provider";
 import { PageHeader } from "@/components/shared/page-header";
 import { ApiError, apiFetch } from "@/lib/api";
 import { initials } from "@/lib/format";

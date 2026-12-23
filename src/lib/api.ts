@@ -16,6 +16,8 @@ export class ApiError extends Error {
 
 export interface ApiSuccess<T, M = undefined> {
   success: true;
+  statusCode: number;
+  message: string;
   data: T;
   meta?: M;
 }
