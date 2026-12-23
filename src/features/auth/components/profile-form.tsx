@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -9,19 +9,38 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/auth-provider";
 import { PageHeader } from "@/components/shared/page-header";
 import { ApiError, apiFetch } from "@/lib/api";
 import { initials } from "@/lib/format";
-import type { User } from "@/lib/types";
 
-export function ProfileForm({ user: fallbackUser }: { user: User }) {
-  const { user: authUser, refreshUser } = useAuth();
-  const activeUser = authUser ?? fallbackUser;
+export function ProfileForm() {
+  const { user, refreshUser } = useAuth();
 
-  const [name, setName] = useState(activeUser.name);
-  const [avatarUrl, setAvatarUrl] = useState(activeUser.avatarUrl ?? "");
+  const [name, setName] = useState(user?.name ?? "");
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setName(user.name);
+      setAvatarUrl(user.avatarUrl ?? "");
+    }
+  }, [user]);
+
+  if (!user) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Profile" description="Update your account display name and avatar." />
+        <Card className="max-w-xl space-y-4 p-6">
+          <Skeleton className="h-14 w-64" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </Card>
+      </div>
+    );
+  }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,14 +66,14 @@ export function ProfileForm({ user: fallbackUser }: { user: User }) {
         <div className="flex items-center gap-4 border-b pb-5">
           <Avatar className="size-14">
             <AvatarFallback className="bg-secondary text-base font-semibold text-primary">
-              {initials(name || activeUser.name)}
+              {initials(name || user.name)}
             </AvatarFallback>
           </Avatar>
           <div>
-            <p className="font-heading text-lg font-semibold">{name || activeUser.name}</p>
-            <p className="text-sm text-muted-foreground">{activeUser.email}</p>
+            <p className="font-heading text-lg font-semibold">{name || user.name}</p>
+            <p className="text-sm text-muted-foreground">{user.email}</p>
             <Badge variant="secondary" className="mt-1 rounded-full text-xs">
-              {activeUser.role}
+              {user.role}
             </Badge>
           </div>
         </div>
@@ -70,7 +89,7 @@ export function ProfileForm({ user: fallbackUser }: { user: User }) {
             <Label htmlFor="prof-email" className="mb-1.5 block">
               Email
             </Label>
-            <Input id="prof-email" value={activeUser.email} disabled />
+            <Input id="prof-email" value={user.email} disabled />
             <p className="mt-1 text-xs text-muted-foreground">Email cannot be changed.</p>
           </div>
           <div>

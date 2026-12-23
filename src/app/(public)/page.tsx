@@ -12,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TurfCard, TurfCardSkeleton } from "@/features/turfs/components/turf-card";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { LandingSkeleton } from "@/components/shared/page-loader";
-import { usePreviewState } from "@/components/shared/state-preview";
 import { useTurfMeta } from "@/hooks/use-turf-meta";
 import { fetchTurfs } from "@/features/turfs/api";
 import { cn } from "@/lib/utils";
@@ -21,7 +20,6 @@ const HERO_TURF_BG = "https://images.unsplash.com/photo-1529900748604-07564a03e7
 
 function LandingContent() {
   const router = useRouter();
-  const previewState = usePreviewState();
   const { activeCities, sports } = useTurfMeta();
   const [city, setCity] = useState("all");
   const [sport, setSport] = useState("all");
@@ -31,10 +29,6 @@ function LandingContent() {
     queryKey: ["turfs", "featured"],
     queryFn: () => fetchTurfs({ limit: 4, sort: "newest" }),
   });
-
-  if (previewState === "loading") {
-    return <LandingSkeleton />;
-  }
 
   const featured = data?.data ?? [];
 

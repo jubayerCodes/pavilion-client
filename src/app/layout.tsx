@@ -4,7 +4,6 @@ import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { AppProviders } from "@/features/auth/auth-provider";
-import { StatePreviewBar } from "@/components/shared/state-preview";
 
 // Body/UI font and heading font (see UI guidelines section 3)
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -26,7 +25,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppProviders>
           <TooltipProvider>{children}</TooltipProvider>
           <Toaster richColors position="bottom-right" />
-          <StatePreviewBar />
         </AppProviders>
       </body>
     </html>
