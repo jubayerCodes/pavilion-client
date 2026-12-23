@@ -32,6 +32,7 @@ export default function OwnerRequestsPage() {
     onSuccess: (booking) => {
       void queryClient.invalidateQueries({ queryKey: ["bookings"] });
       void queryClient.invalidateQueries({ queryKey: ["payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["stats"] });
       toast.success(
         booking.status === "CANCELLED"
           ? "Booking declined and automated refund triggered."

@@ -34,6 +34,7 @@ export default function PlayerBookingsPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["bookings"] });
       void queryClient.invalidateQueries({ queryKey: ["payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["stats"] });
       toast.success("Booking cancelled.");
       setCancelTarget(null);
     },
@@ -47,6 +48,7 @@ export default function PlayerBookingsPage() {
     mutationFn: (id: string) => deleteBooking(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      void queryClient.invalidateQueries({ queryKey: ["stats"] });
       toast.success("Booking removed from history.");
       setDeleteTarget(null);
     },
