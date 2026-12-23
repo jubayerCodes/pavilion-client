@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { useRouter } from "next/navigation";
 import { Search, ShieldBan, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -253,7 +254,7 @@ function AdminUsersContent() {
 
 export default function AdminUsersPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <AdminUsersContent />
     </Suspense>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, use } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TurfForm } from "@/components/dashboard/turf-form";
@@ -38,7 +39,7 @@ function EditTurfInner({ params }: { params: Promise<{ id: string }> }) {
 
 export default function OwnerEditTurfPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <EditTurfInner params={params} />
     </Suspense>
   );

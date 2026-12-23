@@ -16,6 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/components/providers/app-providers";
 import { BookingSummary } from "@/components/shared/booking-summary";
+import { PavilionLoader } from "@/components/shared/page-loader";
 import { SlotGrid, SlotGridSkeleton, type SlotSelection } from "@/components/shared/slot-grid";
 import { ErrorState } from "@/components/shared/states";
 import { AMENITY_ICONS, TurfImage } from "@/components/shared/turf-card";
@@ -333,7 +334,7 @@ function TurfDetailsWrapper({ params }: { params: Promise<{ id: string }> }) {
 
 export default function TurfDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PavilionLoader label="Loading turf details..." />}>
       <TurfDetailsWrapper params={params} />
     </Suspense>
   );

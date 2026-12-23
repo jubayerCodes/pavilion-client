@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { useRouter } from "next/navigation";
 import { CalendarCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -110,7 +111,7 @@ function AdminBookingsContent() {
 
 export default function AdminBookingsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <AdminBookingsContent />
     </Suspense>
   );

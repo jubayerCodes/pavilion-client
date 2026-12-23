@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BookingSummary } from "@/components/shared/booking-summary";
+import { PavilionLoader } from "@/components/shared/page-loader";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ErrorState } from "@/components/shared/states";
 import { usePreviewState } from "@/components/shared/state-preview";
@@ -172,7 +173,7 @@ function PaymentResultContent() {
 
 export default function PaymentResultPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PavilionLoader label="Verifying payment..." />}>
       <PaymentResultContent />
     </Suspense>
   );

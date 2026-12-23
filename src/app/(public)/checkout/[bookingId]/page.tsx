@@ -15,6 +15,7 @@ import { BookingSummary } from "@/components/shared/booking-summary";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { HoldCountdown } from "@/components/shared/hold-countdown";
 import { PageHeader } from "@/components/shared/page-header";
+import { PavilionLoader } from "@/components/shared/page-loader";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { usePreviewState } from "@/components/shared/state-preview";
 import { TurfImage } from "@/components/shared/turf-card";
@@ -202,7 +203,7 @@ function CheckoutWrapper({ params }: { params: Promise<{ bookingId: string }> })
 
 export default function CheckoutPage({ params }: { params: Promise<{ bookingId: string }> }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PavilionLoader label="Preparing checkout..." />}>
       <CheckoutWrapper params={params} />
     </Suspense>
   );

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Logo } from "@/components/shared/logo";
+import { PavilionLoader } from "@/components/shared/page-loader";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { formatBDT, formatDate, formatTimeRange } from "@/lib/format";
 import { bookings } from "@/mocks/data";
@@ -99,7 +100,7 @@ function ReceiptContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PavilionLoader fullScreen label="Loading receipt..." />}>
       <ReceiptContent params={params} />
     </Suspense>
   );

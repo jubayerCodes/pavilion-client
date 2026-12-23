@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { useRouter } from "next/navigation";
 import { Check, CheckCircle2, Inbox, X } from "lucide-react";
 import { toast } from "sonner";
@@ -115,7 +116,7 @@ function OwnerRequestsContent() {
 
 export default function OwnerRequestsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <OwnerRequestsContent />
     </Suspense>
   );

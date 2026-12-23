@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleAuthButton } from "@/components/shared/google-auth-button";
 import { Logo } from "@/components/shared/logo";
+import { AuthPageSkeleton } from "@/components/shared/page-loader";
 import { PasswordInput } from "@/components/shared/password-input";
 import { roleHomePath, safeRedirectPath, useAuth } from "@/components/providers/app-providers";
 import { ApiError } from "@/lib/api";
@@ -195,7 +196,7 @@ function RegisterContent() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AuthPageSkeleton />}>
       <RegisterContent />
     </Suspense>
   );

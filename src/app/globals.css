@@ -115,3 +115,139 @@ html {
     display: none !important;
   }
 }
+
+/* Pavilion energetic turf-motif loader animations */
+.turf-stripes {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgb(16 185 129 / 0.14) 0px,
+    rgb(16 185 129 / 0.14) 28px,
+    rgb(6 78 59 / 0.12) 28px,
+    rgb(6 78 59 / 0.12) 56px
+  );
+}
+
+@keyframes pavilion-ball-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1.08) scaleY(0.92);
+    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  12% {
+    transform: translateY(-6px) scaleX(0.96) scaleY(1.04);
+    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  50% {
+    transform: translateY(-42px) scaleX(1) scaleY(1);
+    animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  }
+  92% {
+    transform: translateY(-2px) scaleX(0.97) scaleY(1.03);
+  }
+}
+
+@keyframes pavilion-ball-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pavilion-ball-shadow {
+  0%,
+  100% {
+    transform: scaleX(1.15) scaleY(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleX(0.45) scaleY(0.65);
+    opacity: 0.22;
+  }
+}
+
+@keyframes pavilion-kickoff-ring {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes pavilion-turf-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes pavilion-floodlight-sheen {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(230%) skewX(-18deg);
+  }
+}
+
+@keyframes pavilion-chip-wave {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.animate-pavilion-bounce {
+  animation: pavilion-ball-bounce 0.92s infinite;
+}
+
+.animate-pavilion-spin {
+  animation: pavilion-ball-spin 1.8s linear infinite;
+}
+
+.animate-pavilion-shadow {
+  animation: pavilion-ball-shadow 0.92s infinite;
+}
+
+.animate-pavilion-ring {
+  animation: pavilion-kickoff-ring 0.92s ease-out infinite;
+}
+
+.animate-pavilion-sweep {
+  animation: pavilion-turf-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-pavilion-sheen {
+  animation: pavilion-floodlight-sheen 2.4s ease-in-out infinite;
+}
+
+.animate-pavilion-chip {
+  animation: pavilion-chip-wave 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pavilion-bounce,
+  .animate-pavilion-spin,
+  .animate-pavilion-shadow,
+  .animate-pavilion-ring,
+  .animate-pavilion-sweep,
+  .animate-pavilion-sheen,
+  .animate-pavilion-chip {
+    animation: none !important;
+  }
+}

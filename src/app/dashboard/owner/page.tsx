@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CalendarCheck, Check, Inbox, Plus, Trophy, Wallet, X } from "lucide-react";
@@ -132,7 +133,7 @@ function OwnerOverviewContent() {
 
 export default function OwnerOverviewPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <OwnerOverviewContent />
     </Suspense>
   );

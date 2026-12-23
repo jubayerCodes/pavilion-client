@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarCheck, FileText } from "lucide-react";
@@ -162,7 +163,7 @@ function PlayerBookingsContent() {
 
 export default function PlayerBookingsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <PlayerBookingsContent />
     </Suspense>
   );

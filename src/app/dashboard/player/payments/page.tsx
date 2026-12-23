@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CreditCard, FileText } from "lucide-react";
@@ -70,7 +71,7 @@ function PlayerPaymentsContent() {
 
 export default function PlayerPaymentsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <PlayerPaymentsContent />
     </Suspense>
   );

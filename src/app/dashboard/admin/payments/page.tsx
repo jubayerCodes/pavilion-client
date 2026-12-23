@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { useRouter } from "next/navigation";
 import { Clock, CreditCard, RotateCcw, Wallet } from "lucide-react";
 import { toast } from "sonner";
@@ -80,7 +81,7 @@ function AdminPaymentsContent() {
 
 export default function AdminPaymentsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <AdminPaymentsContent />
     </Suspense>
   );

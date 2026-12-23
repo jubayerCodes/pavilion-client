@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CalendarCheck, CalendarClock, CheckCircle2, CreditCard, MapPin, Wallet } from "lucide-react";
@@ -139,7 +140,7 @@ function PlayerOverviewContent() {
 
 export default function PlayerOverviewPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <PlayerOverviewContent />
     </Suspense>
   );

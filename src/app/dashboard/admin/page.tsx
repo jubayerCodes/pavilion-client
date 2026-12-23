@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CalendarCheck, CreditCard, Trophy, Users, Wallet } from "lucide-react";
@@ -78,7 +79,7 @@ function AdminOverviewContent() {
 
 export default function AdminOverviewPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <AdminOverviewContent />
     </Suspense>
   );

@@ -6,27 +6,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { roleHomePath, useAuth } from "@/components/providers/app-providers";
 import type { Role } from "@/lib/types";
 
 interface RoleGuardProps {
   allow?: Role[];
   children: React.ReactNode;
-}
-
-function GuardSkeleton() {
-  return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6" aria-busy="true" aria-label="Loading session">
-      <Skeleton className="h-9 w-56" />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-24 rounded-xl" />
-        ))}
-      </div>
-      <Skeleton className="h-64 w-full rounded-xl" />
-    </div>
-  );
 }
 
 function RoleGuardInner({ allow, children }: RoleGuardProps) {
@@ -41,7 +27,7 @@ function RoleGuardInner({ allow, children }: RoleGuardProps) {
     }
   }, [loading, user, pathname, router]);
 
-  if (loading || !user) return <GuardSkeleton />;
+  if (loading || !user) return <DashboardPageSkeleton label="Verifying your session..." />;
 
   if (allow && !allow.includes(user.role)) {
     return (
@@ -78,7 +64,7 @@ function RoleGuardInner({ allow, children }: RoleGuardProps) {
  */
 export function RoleGuard(props: RoleGuardProps) {
   return (
-    <Suspense fallback={<GuardSkeleton />}>
+    <Suspense fallback={<DashboardPageSkeleton label="Verifying your session..." />}>
       <RoleGuardInner {...props} />
     </Suspense>
   );

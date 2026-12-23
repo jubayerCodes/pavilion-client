@@ -16,7 +16,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   return (
     <div className="flex min-h-screen flex-col">
       <PublicNavbar />
-      <Suspense fallback={<main className="flex-1 pt-20">{children}</main>}>
+      <Suspense fallback={<main className="flex-1">{children}</main>}>
         <PublicMain>{children}</PublicMain>
       </Suspense>
       <PublicFooter />

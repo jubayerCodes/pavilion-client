@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { useRouter } from "next/navigation";
 import { CalendarCheck, TrendingUp, Wallet } from "lucide-react";
 import { ChartCard, RevenueAreaChart } from "@/components/shared/chart-card";
@@ -63,7 +64,7 @@ function OwnerEarningsContent() {
 
 export default function OwnerEarningsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <OwnerEarningsContent />
     </Suspense>
   );
