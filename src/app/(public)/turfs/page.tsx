@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Search, SlidersHorizontal, X } from "lucide-react";
@@ -16,11 +16,13 @@ import { PaginationBar } from "@/components/shared/pagination-bar";
 import { EmptyState, ErrorState } from "@/components/shared/states";
 import { TurfCard, TurfCardSkeleton } from "@/features/turfs/components/turf-card";
 import TurfsLoading from "@/app/(public)/turfs/loading";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useTurfMeta } from "@/hooks/use-turf-meta";
 import { fetchTurfs } from "@/features/turfs/api";
 import { cn } from "@/lib/utils";
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE_OPTIONS = [6, 9, 12] as const;
+const DEFAULT_PAGE_SIZE = 6;
 const SORT_LABELS: Record<string, string> = {
   newest: "Newest",
   price_asc: "Price: Low to high",
@@ -37,12 +39,18 @@ function TurfsListingContent() {
 
   // All filter/sort/page state lives in the URL query string (PRD F2)
   const search = params.get("search") ?? "";
+  const [searchInput, setSearchInput] = useState(search);
+  const debouncedSearch = useDebounce(searchInput, 400);
   const city = params.get("city") ?? "all";
   const sport = params.get("sport") ?? "all";
   const minPrice = params.get("minPrice") ?? "";
   const maxPrice = params.get("maxPrice") ?? "";
   const sort = params.get("sort") ?? "newest";
   const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
+  const rawLimit = Number(params.get("limit") ?? DEFAULT_PAGE_SIZE);
+  const limit = PAGE_SIZE_OPTIONS.includes(rawLimit as (typeof PAGE_SIZE_OPTIONS)[number])
+    ? rawLimit
+    : DEFAULT_PAGE_SIZE;
 
   const updateParams = useCallback(
     (patch: Record<string, string | number | null>, resetPage = true) => {
@@ -58,26 +66,93 @@ function TurfsListingContent() {
     [params, pathname, router],
   );
 
-  const clearAll = () => router.replace(pathname, { scroll: false });
+  const clearAll = () => {
+    setSearchInput("");
+    router.replace(pathname, { scroll: false });
+  };
+
+  const lastDebouncedRef = useRef(search);
+  useEffect(() => {
+    if (debouncedSearch === lastDebouncedRef.current) return;
+    lastDebouncedRef.current = debouncedSearch;
+    const next = debouncedSearch.trim();
+    if (next !== search.trim()) {
+      updateParams({ search: next || null });
+    }
+  }, [debouncedSearch, search, updateParams]);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["turfs", "list", { search, city, sport, minPrice, maxPrice, sort, page }],
-    queryFn: () => fetchTurfs({ search, city, sport, minPrice, maxPrice, sort, page, limit: PAGE_SIZE }),
+    queryKey: ["turfs", "list", { search, city, sport, minPrice, maxPrice, sort, page, limit }],
+    queryFn: () => fetchTurfs({ search, city, sport, minPrice, maxPrice, sort, page, limit }),
     placeholderData: (prev) => prev,
   });
 
   const items = data?.data ?? [];
-  const meta = data?.meta ?? { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 };
+  const meta = data?.meta ?? { page: 1, limit, total: 0, totalPages: 1 };
 
   const activeChips: { label: string; onRemove: () => void }[] = [];
-  if (search.trim()) activeChips.push({ label: `Search: ${search}`, onRemove: () => updateParams({ search: null }) });
+  if (search.trim())
+    activeChips.push({
+      label: `Search: ${search}`,
+      onRemove: () => {
+        setSearchInput("");
+        updateParams({ search: null });
+      },
+    });
   if (city !== "all") activeChips.push({ label: `City: ${city}`, onRemove: () => updateParams({ city: null }) });
   if (sport !== "all") activeChips.push({ label: `Sport: ${sport}`, onRemove: () => updateParams({ sport: null }) });
   if (minPrice) activeChips.push({ label: `Min: ৳${minPrice}`, onRemove: () => updateParams({ minPrice: null }) });
   if (maxPrice) activeChips.push({ label: `Max: ৳${maxPrice}`, onRemove: () => updateParams({ maxPrice: null }) });
 
+  const sortSelect = (triggerClassName?: string) => (
+    <Select value={sort} onValueChange={(v) => updateParams({ sort: v ?? "newest" })}>
+      <SelectTrigger className={triggerClassName}>
+        <SelectValue>{SORT_LABELS[sort] ?? "Newest"}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {Object.entries(SORT_LABELS).map(([value, label]) => (
+          <SelectItem key={value} value={value}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
+  const limitSelect = (triggerClassName?: string) => (
+    <Select
+      value={String(limit)}
+      onValueChange={(v) => {
+        const next = Number(v ?? DEFAULT_PAGE_SIZE);
+        updateParams({ limit: next === DEFAULT_PAGE_SIZE ? null : next });
+      }}
+    >
+      <SelectTrigger className={triggerClassName}>
+        <SelectValue>{limit} / page</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {PAGE_SIZE_OPTIONS.map((size) => (
+          <SelectItem key={size} value={String(size)}>
+            {size} / page
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
   const filterForm = (
     <div className="space-y-5">
+      <div className="space-y-4 lg:hidden">
+        <div>
+          <Label className="mb-1.5 block text-sm">Sort by</Label>
+          {sortSelect("w-full")}
+        </div>
+        <div>
+          <Label className="mb-1.5 block text-sm">Cards per page</Label>
+          {limitSelect("w-full")}
+        </div>
+      </div>
+
       <div>
         <Label htmlFor="turf-search" className="mb-1.5 block text-sm">
           Search
@@ -86,8 +161,8 @@ function TurfsListingContent() {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="turf-search"
-            value={search}
-            onChange={(e) => updateParams({ search: e.target.value })}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Name or area..."
             className="pl-9"
           />
@@ -212,19 +287,15 @@ function TurfsListingContent() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Sort by</span>
-              <Select value={sort} onValueChange={(v) => updateParams({ sort: v ?? "newest" })}>
-                <SelectTrigger className="w-44">
-                  <SelectValue>{SORT_LABELS[sort] ?? "Newest"}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="newest">Newest</SelectItem>
-                  <SelectItem value="price_asc">Price: Low to high</SelectItem>
-                  <SelectItem value="price_desc">Price: High to low</SelectItem>
-                  <SelectItem value="name">Name: A to Z</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="hidden items-center gap-4 lg:flex">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Show</span>
+                {limitSelect("w-28")}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Sort by</span>
+                {sortSelect("w-44")}
+              </div>
             </div>
           </div>
 
@@ -248,7 +319,7 @@ function TurfsListingContent() {
 
           {isLoading && (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
+              {Array.from({ length: limit }).map((_, i) => (
                 <TurfCardSkeleton key={i} />
               ))}
             </div>

@@ -72,9 +72,18 @@ const ROLE_LABELS: Record<Role, string> = {
   ADMIN: "Admin",
 };
 
+function getDashboardSwitcher(userRole: Role | undefined, currentRole: Role) {
+  if (!userRole || userRole === "PLAYER") return null;
+  return currentRole === "PLAYER"
+    ? { href: roleHomePath(userRole), label: `Back to ${ROLE_LABELS[userRole].toLowerCase()} dashboard` }
+    : { href: "/dashboard/player", label: "Player dashboard" };
+}
+
 function SidebarNav({ role }: { role: Role }) {
   const pathname = usePathname();
+  const { user } = useAuth();
   const items = MENUS[role];
+  const switcher = getDashboardSwitcher(user?.role, role);
 
   return (
     <div className="flex h-full flex-col">
@@ -109,7 +118,15 @@ function SidebarNav({ role }: { role: Role }) {
           );
         })}
       </nav>
-      <div className="border-t p-3">
+      <div className="space-y-2 border-t p-3">
+        {switcher && (
+          <Link
+            href={switcher.href}
+            className="flex items-center justify-center rounded-lg border border-primary/20 bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80"
+          >
+            {switcher.label}
+          </Link>
+        )}
         <Link
           href="/turfs"
           className="flex items-center justify-center rounded-lg border px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -124,6 +141,7 @@ function SidebarNav({ role }: { role: Role }) {
 function DashboardShellInner({ role, children }: { role: Role; children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const router = useRouter();
+  const switcher = getDashboardSwitcher(user?.role, role);
 
   const handleLogout = async () => {
     await logout();
@@ -191,6 +209,9 @@ function DashboardShellInner({ role, children }: { role: Role; children: React.R
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
                     <DropdownMenuItem render={<Link href={roleHomePath(user.role)} />}>My dashboard</DropdownMenuItem>
+                    {switcher && switcher.href !== roleHomePath(user.role) && (
+                      <DropdownMenuItem render={<Link href={switcher.href} />}>{switcher.label}</DropdownMenuItem>
+                    )}
                     <DropdownMenuItem render={<Link href="/" />}>Back to site</DropdownMenuItem>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />

@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { EmptyState } from "@/components/shared/states";
 import { useAuth } from "@/features/auth/auth-provider";
+import { useDebounce } from "@/hooks/use-debounce";
 import { fetchAdminUsers, updateAdminUserBlock, updateAdminUserRole } from "@/features/users/api";
 import { ApiError } from "@/lib/api";
 import { formatDate, initials } from "@/lib/format";
@@ -27,6 +28,7 @@ function AdminUsersContent() {
   const selfId = currentUser?.id;
 
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 400);
   const [roleFilter, setRoleFilter] = useState<Role | "all">("all");
   const [statusFilter, setStatusFilter] = useState<"active" | "blocked" | "all">("all");
 
@@ -34,8 +36,8 @@ function AdminUsersContent() {
   const [blockTarget, setBlockTarget] = useState<User | null>(null);
 
   const { data: users = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ["admin", "users", { search, roleFilter, statusFilter }],
-    queryFn: () => fetchAdminUsers({ search, role: roleFilter, status: statusFilter }),
+    queryKey: ["admin", "users", { search: debouncedSearch, roleFilter, statusFilter }],
+    queryFn: () => fetchAdminUsers({ search: debouncedSearch, role: roleFilter, status: statusFilter }),
   });
 
   const roleMutation = useMutation({
