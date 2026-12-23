@@ -1,27 +1,26 @@
 "use client";
 
-import { Suspense } from "react";
-import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { CreditCard, FileText } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { fetchMyPayments, type PaymentWithBooking } from "@/features/payments/api";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
 import { formatBDT, formatDate } from "@/lib/format";
-import { allPayments } from "@/mocks/data";
+import type { ViewState } from "@/lib/types";
 
-type PaymentRow = (typeof allPayments)[number];
+export default function PlayerPaymentsPage() {
+  const { data: rows = [], isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["payments", "me"],
+    queryFn: fetchMyPayments,
+  });
 
-function PlayerPaymentsContent() {
-  const router = useRouter();
-  const state = usePreviewState();
-  const rows = allPayments.filter((p) => p.booking.playerEmail === "tanvir@example.com");
+  const viewState: ViewState = isLoading ? "loading" : isError ? "error" : rows.length === 0 ? "empty" : "ready";
 
-  const columns: Column<PaymentRow>[] = [
+  const columns: Column<PaymentWithBooking>[] = [
     { key: "date", header: "Date", cell: (p) => formatDate(p.paidAt ?? p.booking.createdAt) },
     { key: "tran", header: "Transaction ID", cell: (p) => <span className="font-mono text-xs">{p.tranId}</span> },
     { key: "turf", header: "Turf", cell: (p) => <span className="font-medium">{p.booking.turf.name}</span> },
@@ -50,8 +49,9 @@ function PlayerPaymentsContent() {
         columns={columns}
         data={rows}
         rowKey={(p) => p.id}
-        state={state}
-        onRetry={() => router.refresh()}
+        state={viewState}
+        errorMessage={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
         emptyState={
           <EmptyState
             icon={CreditCard}
@@ -66,13 +66,5 @@ function PlayerPaymentsContent() {
         }
       />
     </div>
-  );
-}
-
-export default function PlayerPaymentsPage() {
-  return (
-    <Suspense fallback={<DashboardPageSkeleton />}>
-      <PlayerPaymentsContent />
-    </Suspense>
   );
 }

@@ -1,37 +1,69 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { DashboardPageSkeleton } from "@/components/shared/page-loader";
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarCheck, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { deleteBooking, fetchMyBookings, updateBookingStatus } from "@/features/bookings/api";
+import { TurfImage } from "@/features/turfs/components/turf-card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
-import { TurfImage } from "@/components/shared/turf-card";
+import { ApiError } from "@/lib/api";
 import { formatBDT, formatDate, formatTimeRange } from "@/lib/format";
-import type { Booking } from "@/lib/types";
-import { bookings } from "@/mocks/data";
+import type { Booking, ViewState } from "@/lib/types";
 
-function PlayerBookingsContent() {
-  const router = useRouter();
-  const state = usePreviewState();
+export default function PlayerBookingsPage() {
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState("all");
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Booking | null>(null);
 
-  const playerBookings = bookings.filter((b) => b.playerEmail === "tanvir@example.com");
-  const filtered = playerBookings.filter((b) => {
+  const { data: items = [], isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["bookings", "me"],
+    queryFn: fetchMyBookings,
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (id: string) => updateBookingStatus(id, "CANCELLED"),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
+      toast.success("Booking cancelled.");
+      setCancelTarget(null);
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : "Could not cancel booking.");
+      setCancelTarget(null);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteBooking(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      toast.success("Booking removed from history.");
+      setDeleteTarget(null);
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : "Could not delete booking.");
+      setDeleteTarget(null);
+    },
+  });
+
+  const filtered = items.filter((b) => {
     if (tab === "upcoming") return b.status === "PENDING" || b.status === "PAID" || b.status === "APPROVED";
     if (tab === "past") return b.status === "COMPLETED";
     if (tab === "cancelled") return b.status === "CANCELLED";
     return true;
   });
+
+  const viewState: ViewState = isLoading ? "loading" : isError ? "error" : filtered.length === 0 ? "empty" : "ready";
 
   const columns: Column<Booking>[] = [
     {
@@ -91,7 +123,7 @@ function PlayerBookingsContent() {
             </Link>
           )}
           {b.status === "CANCELLED" && (
-            <Button size="xs" variant="ghost" onClick={() => toast.success("Removed from history (UI preview)")}>
+            <Button size="xs" variant="ghost" onClick={() => setDeleteTarget(b)}>
               Delete
             </Button>
           )}
@@ -125,8 +157,9 @@ function PlayerBookingsContent() {
         columns={columns}
         data={filtered}
         rowKey={(b) => b.id}
-        state={state}
-        onRetry={() => router.refresh()}
+        state={viewState}
+        errorMessage={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
         emptyState={
           <EmptyState
             icon={CalendarCheck}
@@ -152,19 +185,24 @@ function PlayerBookingsContent() {
         }
         confirmLabel="Cancel booking"
         destructive
+        loading={cancelMutation.isPending}
         onConfirm={() => {
-          toast.success("Booking cancelled (UI preview)");
-          setCancelTarget(null);
+          if (cancelTarget) cancelMutation.mutate(cancelTarget.id);
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title="Delete booking from history?"
+        description="This removes the cancelled booking record permanently."
+        confirmLabel="Delete"
+        destructive
+        loading={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
         }}
       />
     </div>
-  );
-}
-
-export default function PlayerBookingsPage() {
-  return (
-    <Suspense fallback={<DashboardPageSkeleton />}>
-      <PlayerBookingsContent />
-    </Suspense>
   );
 }

@@ -1,29 +1,52 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { DashboardPageSkeleton } from "@/components/shared/page-loader";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CheckCircle2, Inbox, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { fetchOwnerBookings, updateBookingStatus } from "@/features/bookings/api";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
+import { ApiError } from "@/lib/api";
 import { formatBDT, formatDate, formatTimeRange } from "@/lib/format";
-import type { Booking } from "@/lib/types";
-import { bookings } from "@/mocks/data";
+import type { Booking, ViewState } from "@/lib/types";
 
-function OwnerRequestsContent() {
-  const router = useRouter();
-  const state = usePreviewState();
+export default function OwnerRequestsPage() {
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState("PAID");
   const [declineTarget, setDeclineTarget] = useState<Booking | null>(null);
 
-  const filtered = bookings.filter((b) => b.status === tab);
+  const { data: items = [], isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["bookings", "owner"],
+    queryFn: fetchOwnerBookings,
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "APPROVED" | "COMPLETED" | "CANCELLED" }) =>
+      updateBookingStatus(id, status),
+    onSuccess: (booking) => {
+      void queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
+      toast.success(
+        booking.status === "CANCELLED"
+          ? "Booking declined and automated refund triggered."
+          : `Booking marked as ${booking.status.toLowerCase()}.`,
+      );
+      setDeclineTarget(null);
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : "Could not update booking status.");
+      setDeclineTarget(null);
+    },
+  });
+
+  const filtered = items.filter((b) => b.status === tab);
+  const viewState: ViewState = isLoading ? "loading" : isError ? "error" : filtered.length === 0 ? "empty" : "ready";
 
   const columns: Column<Booking>[] = [
     {
@@ -49,7 +72,11 @@ function OwnerRequestsContent() {
         <div className="flex flex-wrap justify-end gap-1.5">
           {b.status === "PAID" && (
             <>
-              <Button size="xs" onClick={() => toast.success("Booking approved (UI preview)")}>
+              <Button
+                size="xs"
+                disabled={statusMutation.isPending}
+                onClick={() => statusMutation.mutate({ id: b.id, status: "APPROVED" })}
+              >
                 <Check className="size-3.5" /> Approve
               </Button>
               <Button size="xs" variant="destructive" onClick={() => setDeclineTarget(b)}>
@@ -58,7 +85,12 @@ function OwnerRequestsContent() {
             </>
           )}
           {b.status === "APPROVED" && (
-            <Button size="xs" variant="outline" onClick={() => toast.success("Marked completed (UI preview)")}>
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={statusMutation.isPending}
+              onClick={() => statusMutation.mutate({ id: b.id, status: "COMPLETED" })}
+            >
               <CheckCircle2 className="size-3.5" /> Mark completed
             </Button>
           )}
@@ -72,7 +104,10 @@ function OwnerRequestsContent() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Booking requests" description="Approve paid bookings, mark matches completed, or decline with automatic refund." />
+      <PageHeader
+        title="Booking requests"
+        description="Approve paid bookings, mark matches completed, or decline with automatic refund."
+      />
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
@@ -87,14 +122,11 @@ function OwnerRequestsContent() {
         columns={columns}
         data={filtered}
         rowKey={(b) => b.id}
-        state={state}
-        onRetry={() => router.refresh()}
+        state={viewState}
+        errorMessage={error instanceof Error ? error.message : undefined}
+        onRetry={() => void refetch()}
         emptyState={
-          <EmptyState
-            icon={Inbox}
-            title="No requests right now"
-            description="New paid bookings will appear here."
-          />
+          <EmptyState icon={Inbox} title="No requests right now" description="New paid bookings will appear here." />
         }
       />
 
@@ -105,19 +137,11 @@ function OwnerRequestsContent() {
         description="Decline this booking? The player will be refunded automatically."
         confirmLabel="Decline & refund"
         destructive
+        loading={statusMutation.isPending}
         onConfirm={() => {
-          toast.success("Booking declined and refund triggered (UI preview)");
-          setDeclineTarget(null);
+          if (declineTarget) statusMutation.mutate({ id: declineTarget.id, status: "CANCELLED" });
         }}
       />
     </div>
-  );
-}
-
-export default function OwnerRequestsPage() {
-  return (
-    <Suspense fallback={<DashboardPageSkeleton />}>
-      <OwnerRequestsContent />
-    </Suspense>
   );
 }
