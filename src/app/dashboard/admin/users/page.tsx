@@ -1,8 +1,7 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
-import { DashboardPageSkeleton } from "@/components/shared/page-loader";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, ShieldBan, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -14,37 +13,58 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
+import { DashboardPageSkeleton } from "@/components/shared/page-loader";
 import { EmptyState } from "@/components/shared/states";
-import { usePreviewState } from "@/components/shared/state-preview";
+import { useAuth } from "@/features/auth/auth-provider";
+import { fetchAdminUsers, updateAdminUserBlock, updateAdminUserRole } from "@/features/users/api";
+import { ApiError } from "@/lib/api";
 import { formatDate, initials } from "@/lib/format";
-import type { Role, User } from "@/lib/types";
-import { currentUsers, users as mockUsers } from "@/mocks/data";
+import type { Role, User, ViewState } from "@/lib/types";
 
 function AdminUsersContent() {
-  const router = useRouter();
-  const state = usePreviewState();
-  const selfId = currentUsers.ADMIN.id;
+  const queryClient = useQueryClient();
+  const { user: currentUser } = useAuth();
+  const selfId = currentUser?.id;
 
-  const [list, setList] = useState<User[]>(mockUsers);
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState<Role | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<"active" | "blocked" | "all">("all");
 
   const [roleChange, setRoleChange] = useState<{ user: User; nextRole: Role } | null>(null);
   const [blockTarget, setBlockTarget] = useState<User | null>(null);
 
-  const filtered = useMemo(() => {
-    return list.filter((u) => {
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        if (!u.name.toLowerCase().includes(q) && !u.email.toLowerCase().includes(q)) return false;
-      }
-      if (roleFilter !== "all" && u.role !== roleFilter) return false;
-      if (statusFilter === "active" && u.isBlocked) return false;
-      if (statusFilter === "blocked" && !u.isBlocked) return false;
-      return true;
-    });
-  }, [list, search, roleFilter, statusFilter]);
+  const { data: users = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ["admin", "users", { search, roleFilter, statusFilter }],
+    queryFn: () => fetchAdminUsers({ search, role: roleFilter, status: statusFilter }),
+  });
+
+  const roleMutation = useMutation({
+    mutationFn: ({ id, role }: { id: string; role: Role }) => updateAdminUserRole(id, role),
+    onSuccess: (updated) => {
+      toast.success(`${updated.name}'s role updated to ${updated.role}.`);
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      queryClient.invalidateQueries({ queryKey: ["stats", "admin"] });
+      setRoleChange(null);
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : "Could not update user role.");
+    },
+  });
+
+  const blockMutation = useMutation({
+    mutationFn: ({ id, isBlocked }: { id: string; isBlocked: boolean }) => updateAdminUserBlock(id, isBlocked),
+    onSuccess: (updated) => {
+      toast.success(updated.isBlocked ? `${updated.name} has been blocked.` : `${updated.name} has been unblocked.`);
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      queryClient.invalidateQueries({ queryKey: ["stats", "admin"] });
+      setBlockTarget(null);
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : "Could not update user status.");
+    },
+  });
+
+  const tableState: ViewState = isLoading ? "loading" : isError ? "error" : users.length === 0 ? "empty" : "ready";
 
   const columns: Column<User>[] = [
     {
@@ -74,11 +94,11 @@ function AdminUsersContent() {
         const select = (
           <Select
             value={u.role}
-            disabled={isSelf}
+            disabled={isSelf || roleMutation.isPending}
             onValueChange={(v) => v && v !== u.role && setRoleChange({ user: u, nextRole: v as Role })}
           >
             <SelectTrigger className="h-8 w-28 text-xs">
-              <SelectValue />
+              <SelectValue>{u.role === "PLAYER" ? "Player" : u.role === "OWNER" ? "Owner" : "Admin"}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="PLAYER">Player</SelectItem>
@@ -118,7 +138,7 @@ function AdminUsersContent() {
           <Button
             size="xs"
             variant={u.isBlocked ? "outline" : "destructive"}
-            disabled={isSelf}
+            disabled={isSelf || blockMutation.isPending}
             onClick={() => setBlockTarget(u)}
           >
             {u.isBlocked ? (
@@ -158,9 +178,17 @@ function AdminUsersContent() {
             className="pl-9"
           />
         </div>
-        <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v ?? "all")}>
+        <Select value={roleFilter} onValueChange={(v) => setRoleFilter((v as Role | "all") ?? "all")}>
           <SelectTrigger className="w-full sm:w-36">
-            <SelectValue placeholder="Role" />
+            <SelectValue>
+              {roleFilter === "all"
+                ? "All roles"
+                : roleFilter === "PLAYER"
+                  ? "Player"
+                  : roleFilter === "OWNER"
+                    ? "Owner"
+                    : "Admin"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All roles</SelectItem>
@@ -169,9 +197,11 @@ function AdminUsersContent() {
             <SelectItem value="ADMIN">Admin</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? "all")}>
+        <Select value={statusFilter} onValueChange={(v) => setStatusFilter((v as "active" | "blocked" | "all") ?? "all")}>
           <SelectTrigger className="w-full sm:w-36">
-            <SelectValue placeholder="Status" />
+            <SelectValue>
+              {statusFilter === "all" ? "All statuses" : statusFilter === "active" ? "Active" : "Blocked"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
@@ -183,10 +213,10 @@ function AdminUsersContent() {
 
       <DataTable
         columns={columns}
-        data={filtered}
+        data={users}
         rowKey={(u) => u.id}
-        state={state}
-        onRetry={() => router.refresh()}
+        state={tableState}
+        onRetry={() => void refetch()}
         emptyState={
           <EmptyState
             icon={Users}
@@ -210,42 +240,40 @@ function AdminUsersContent() {
 
       <ConfirmDialog
         open={!!roleChange}
-        onOpenChange={(o) => !o && setRoleChange(null)}
+        onOpenChange={(o) => !o && !roleMutation.isPending && setRoleChange(null)}
         title="Change user role?"
         description={
           roleChange ? `Change ${roleChange.user.name}'s role to ${roleChange.nextRole}? This takes effect immediately.` : ""
         }
-        confirmLabel="Change role"
+        confirmLabel={roleMutation.isPending ? "Updating..." : "Change role"}
         onConfirm={() => {
           if (roleChange) {
-            setList((prev) =>
-              prev.map((u) => (u.id === roleChange.user.id ? { ...u, role: roleChange.nextRole } : u)),
-            );
-            toast.success("User role updated (UI preview)");
+            roleMutation.mutate({ id: roleChange.user.id, role: roleChange.nextRole });
           }
-          setRoleChange(null);
         }}
       />
 
       <ConfirmDialog
         open={!!blockTarget}
-        onOpenChange={(o) => !o && setBlockTarget(null)}
+        onOpenChange={(o) => !o && !blockMutation.isPending && setBlockTarget(null)}
         title={blockTarget?.isBlocked ? `Unblock ${blockTarget.name}?` : `Block ${blockTarget?.name}?`}
         description={
           blockTarget?.isBlocked
             ? `${blockTarget.name} will be able to log in and use Pavilion again.`
-            : `Block ${blockTarget?.name}? They won't be able to log in or book.`
+            : `Block ${blockTarget?.name}? They won't be able to log in or access private routes.`
         }
-        confirmLabel={blockTarget?.isBlocked ? "Unblock user" : "Block user"}
+        confirmLabel={
+          blockMutation.isPending
+            ? "Saving..."
+            : blockTarget?.isBlocked
+              ? "Unblock user"
+              : "Block user"
+        }
         destructive={!blockTarget?.isBlocked}
         onConfirm={() => {
           if (blockTarget) {
-            setList((prev) =>
-              prev.map((u) => (u.id === blockTarget.id ? { ...u, isBlocked: !u.isBlocked } : u)),
-            );
-            toast.success(blockTarget.isBlocked ? "User unblocked (UI preview)" : "User blocked (UI preview)");
+            blockMutation.mutate({ id: blockTarget.id, isBlocked: !blockTarget.isBlocked });
           }
-          setBlockTarget(null);
         }}
       />
     </div>
